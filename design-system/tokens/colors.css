@@ -1,0 +1,55 @@
+:root{
+/* Paper — warm off-white neutrals (backgrounds) */
+--paper-50:#FCFAF5;--paper-100:#F6F0E4;--paper-200:#EDE4D3;--paper-300:#DDD0B9;--paper-400:#C4B497;
+/* Bark — warm brown-black neutrals (text, ink) */
+--bark-300:#A89A83;--bark-400:#8A7C66;--bark-500:#6E6150;--bark-600:#574C3F;--bark-700:#433A30;--bark-800:#2F2821;--bark-900:#211C17;
+/* Moss — primary */
+--moss-50:#EEF2E6;--moss-100:#DCE5CC;--moss-200:#BCCDA0;--moss-300:#98B173;--moss-400:#76944F;--moss-500:#5C7A3A;--moss-600:#4A6530;--moss-700:#3A5026;--moss-800:#2B3C1C;
+/* Clay — terracotta secondary */
+--clay-50:#FBEEE7;--clay-100:#F5D8C8;--clay-200:#EBB598;--clay-300:#DE8F68;--clay-400:#CF7147;--clay-500:#B85A33;--clay-600:#964727;--clay-700:#73361E;
+/* Ochre — highlight, rewards, streaks */
+--ochre-50:#FBF3DF;--ochre-100:#F5E3B5;--ochre-200:#EDCD80;--ochre-300:#E3B552;--ochre-400:#D39D2E;--ochre-500:#AE7E1F;--ochre-600:#835E17;
+/* Supporting — book covers, charts, avatars */
+--slate-100:#DCE6E7;--slate-300:#8FAAAE;--slate-500:#4E7278;--slate-700:#2F4A4F;
+--berry-100:#EFDCE0;--berry-300:#B98592;--berry-500:#7D4656;--berry-700:#532C38;
+
+/* Semantic */
+--success:var(--moss-500);--success-bg:var(--moss-50);
+--warning:var(--ochre-500);--warning-bg:var(--ochre-50);
+--danger:#A63D2A;--danger-bg:#F8E3DC;
+--info:var(--slate-500);--info-bg:#E6EEEF;
+
+/* Surfaces */
+--surface-page:var(--paper-100);
+--surface-card:#FFFCF6;
+--surface-sunken:var(--paper-200);
+--surface-raised:#FFFFFF;
+--surface-inverse:var(--bark-900);
+--surface-brand:var(--moss-600);
+--surface-overlay:rgba(33,28,23,.48);
+
+/* Text */
+--text-heading:var(--bark-900);
+--text-body:var(--bark-800);
+--text-muted:var(--bark-600);
+--text-subtle:var(--bark-500);
+--text-inverse:var(--paper-50);
+--text-on-brand:#FFFCF6;
+--text-link:var(--moss-600);
+--text-link-hover:var(--moss-800);
+
+/* Borders */
+--border-subtle:var(--paper-200);
+--border-default:var(--paper-300);
+--border-strong:var(--bark-300);
+--border-ink:var(--bark-900);
+
+/* Accents */
+--accent-primary:var(--moss-600);
+--accent-primary-hover:var(--moss-700);
+--accent-primary-press:var(--moss-800);
+--accent-secondary:var(--clay-500);
+--accent-secondary-hover:var(--clay-600);
+--accent-highlight:var(--ochre-300);
+--focus-ring:var(--ochre-300);
+}

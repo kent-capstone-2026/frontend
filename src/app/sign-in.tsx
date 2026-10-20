@@ -8,15 +8,12 @@
  */
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Google from "expo-auth-session/providers/google";
-import * as WebBrowser from "expo-web-browser";
 import { useEffect, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 
 import { useAuth } from "@/auth/AuthContext";
 import { EmailSignIn } from "@/auth/EmailSignIn";
 import { Button, Card, Input, Screen, Spinner, Text, useTheme } from "@/ui";
-
-WebBrowser.maybeCompleteAuthSession();
 
 const GOOGLE_CLIENT_IDS = {
   webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
@@ -127,7 +124,9 @@ function GoogleButton({
   onIdToken: (idToken: string) => void;
   onError: (message: string) => void;
 }) {
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(GOOGLE_CLIENT_IDS);
+  // On web the redirect URI is this page: http://<host>:<port>/sign-in. Register exactly that
+  // (and the origin) on the Google web client. Native uses com.bettereads.app:/oauthredirect.
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(GOOGLE_CLIENT_IDS, { path: "sign-in" });
   const handled = useRef<typeof response>(null);
 
   useEffect(() => {

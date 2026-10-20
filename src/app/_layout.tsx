@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect } from "react";
 import "../global.css";
 
@@ -10,6 +11,9 @@ import { useBettereadsFonts } from "@/ui/fonts";
 // Hold the splash screen until the brand fonts are ready and the stored session has
 // been checked, so nothing flashes in a system font or on the wrong screen.
 SplashScreen.preventAutoHideAsync();
+// On web, Google sign-in returns in a popup; this hands its result to the opener window and
+// closes it. It runs here, before routing, so the token in the URL is read before any redirect.
+WebBrowser.maybeCompleteAuthSession();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useBettereadsFonts();

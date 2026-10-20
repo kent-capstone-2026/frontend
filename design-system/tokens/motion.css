@@ -1,0 +1,10 @@
+:root{
+--ease-out:cubic-bezier(.2,.7,.2,1);/* @kind other */
+--ease-in-out:cubic-bezier(.6,0,.3,1);/* @kind other */
+--ease-spring:cubic-bezier(.34,1.56,.64,1);/* @kind other */
+--dur-instant:90ms;/* @kind other */
+--dur-fast:160ms;/* @kind other */
+--dur-base:240ms;/* @kind other */
+--dur-slow:420ms;/* @kind other */
+--dur-page:520ms;/* @kind other */
+}

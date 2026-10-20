@@ -1,0 +1,16 @@
+:root{
+--shadow-xs:0 1px 2px rgba(47,40,33,.08);
+--shadow-sm:0 1px 2px rgba(47,40,33,.06),0 2px 6px rgba(47,40,33,.06);
+--shadow-md:0 2px 4px rgba(47,40,33,.05),0 8px 20px rgba(47,40,33,.09);
+--shadow-lg:0 4px 8px rgba(47,40,33,.06),0 18px 40px rgba(47,40,33,.14);
+--shadow-cover:inset 3px 0 0 rgba(0,0,0,.14),inset 5px 0 0 rgba(255,255,255,.10),0 2px 3px rgba(47,40,33,.18),0 8px 16px rgba(47,40,33,.12);/* Stamp — hard bottom ledge for tactile, pressable game-y surfaces */
+--stamp-ink:0 3px 0 var(--bark-900);
+--stamp-moss:0 3px 0 var(--moss-800);
+--stamp-clay:0 3px 0 var(--clay-700);
+--stamp-ochre:0 3px 0 var(--ochre-600);
+--stamp-paper:0 3px 0 var(--paper-400);
+--shadow-inset:inset 0 1px 2px rgba(47,40,33,.10);
+--focus-shadow:0 0 0 3px var(--focus-ring);
+--blur-glass:saturate(1.4) blur(14px);/* @kind other */
+--texture-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");/* @kind other */
+}

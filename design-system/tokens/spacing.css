@@ -1,0 +1,10 @@
+:root{
+--space-0:0;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;--space-12:48px;--space-16:64px;--space-20:80px;
+--radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:18px;--radius-xl:28px;--radius-pill:999px;/* Signature leaf corner: two rounded, two tight */
+--radius-leaf:22px 6px 22px 6px;
+--radius-leaf-sm:14px 4px 14px 4px;/* Book cover: flat spine on the left */
+--radius-cover:3px 7px 7px 3px;
+--hit-min:44px;/* @kind spacing */
+--content-max:1120px;/* @kind spacing */
+--app-gutter:20px;/* @kind spacing */
+}

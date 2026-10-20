@@ -1,0 +1,119 @@
+<!-- @dsCard group="Mobile app" viewport="460x900" name="Bettereads app" subtitle="Home recommendations, library, shelf scan, community, games — click through" -->
+<!doctype html><html><head>
+
+<meta charset="utf-8"><title>Bettereads — mobile app</title><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script src="data.js"></script>
+<script src="data-social.js"></script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 0;background:var(--paper-200)}*{box-sizing:border-box;scrollbar-width:none}*::-webkit-scrollbar{display:none}
+@keyframes brIn{from{opacity:0;transform:scale(.85) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes brSlide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.no-covers img{display:none!important}
+.pcard{container-type:inline-size;container-name:pcard}
+.pcard-id{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:8px;padding:0 16px 16px;margin-top:-32px}
+.pcard-id>:first-child{align-self:start}
+.pcard-text{min-width:0;padding-top:38px;display:grid;gap:2px}
+.pcard-name{font:var(--type-h3);font-size:clamp(15px,5.5cqi,20px);color:var(--text-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard-sub{font:var(--fw-medium) 12px/1.4 var(--font-mono);color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px}
+.pcard-bigname{font:var(--type-h1);font-size:clamp(22px,9cqi,30px);color:var(--text-heading);margin-top:10px;overflow-wrap:anywhere}
+.pcard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+@container pcard (max-width:280px){.pcard-id{grid-template-columns:minmax(0,1fr)}.pcard-text{padding-top:0}.pcard-name,.pcard-sub{white-space:normal}.pcard-stats{grid-template-columns:minmax(0,1fr)}}
+@keyframes brPulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+@keyframes brFade{from{opacity:0}to{opacity:1}}
+@keyframes brUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes brSweep{0%{top:12%}50%{top:86%}100%{top:12%}}</style></head>
+<body><div id="root"></div>
+<script type="text/babel" src="Chrome.jsx"></script>
+<script type="text/babel" src="HomeScreen.jsx"></script>
+<script type="text/babel" src="LibraryScreen.jsx"></script>
+<script type="text/babel" src="ScanScreen.jsx"></script>
+<script type="text/babel" src="Social.jsx"></script>
+<script type="text/babel" src="Composer.jsx"></script>
+<script type="text/babel" src="Comments.jsx"></script>
+<script type="text/babel" src="CommunityScreen.jsx"></script>
+<script type="text/babel" src="Channels.jsx"></script>
+<script type="text/babel" src="GroupScreen.jsx"></script>
+<script type="text/babel" src="GamesScreen.jsx"></script>
+<script type="text/babel" src="TriviaScreen.jsx"></script>
+<script type="text/babel" src="BookScreen.jsx"></script>
+<script type="text/babel" src="ProfileScreen.jsx"></script>
+<script type="text/babel" src="SettingsScreens.jsx"></script>
+<script type="text/babel" src="GroupSetup.jsx"></script>
+<script type="text/babel">
+function App() {
+  const { Toast } = window.BettereadsDesignSystem_bb270b;
+  const tabs = ['home', 'library', 'community', 'games'];
+  const stored = localStorage.getItem('br-tab');
+  const [tab, setTab] = React.useState(tabs.includes(stored) ? stored : 'home');
+  const [section, setSection] = React.useState('feed');
+  const [group, setGroup] = React.useState(null);
+  const [overlay, setOverlay] = React.useState(null);
+  const [books, setBooks] = React.useState(window.BR_DATA.library);
+  const [saved, setSaved] = React.useState([]);
+  const [toast, setToast] = React.useState(null);
+  const [played, setPlayed] = React.useState(false);
+  const [score, setScore] = React.useState(0);
+  const [showProfile, setShowProfile] = React.useState(false);
+  const [book, setBook] = React.useState(null);
+  const [groups, setGroups] = React.useState(window.BR_DATA.groups);
+  const [config, setConfig] = React.useState(null);
+  const [lfg, setLfg] = React.useState(null);
+  const [lfgOpen, setLfgOpen] = React.useState(false);
+  const [match, setMatch] = React.useState(false);
+  const [membership, setMembership] = React.useState({});
+  const [following, setFollowing] = React.useState(['fern', 'nora']);
+  const [page, setPage] = React.useState(null);
+  const [myPosts, setMyPosts] = React.useState(window.BR_DATA.myPosts);
+  const [comments, setComments] = React.useState(window.BR_DATA.comments);
+  const [post, setPost] = React.useState(null);
+  window.BR_getComments = (id) => comments[id];
+  window.BR_openPost = (item, focus, highlight) => setPost({ item, focus, highlight });
+  const addComment = (pid, cm, parentId) => setComments((all) => { const list = all[pid] || []; return { ...all, [pid]: parentId ? list.map((x) => x.id === parentId ? { ...x, replies: [...(x.replies || []), cm] } : x) : [...list, cm] }; });
+  window.BR_openPage = setPage;
+  const goGroups = () => { setBook(null); setPage(null); setShowProfile(false); setGroup(null); setOverlay(null); setTab('community'); setSection('groups'); };
+  const join = (g) => { const st = g.privacy === 'private' ? 'requested' : 'joined'; setMembership((m) => ({ ...m, [g.name]: st })); setToast(st === 'joined' ? { title: 'Joined ' + g.name, message: 'Say hello in the discussion' } : { title: 'Request sent', message: g.name + ' will review it', icon: 'send' }); };
+  const follow = (p) => setFollowing((f) => f.includes(p.id) ? f.filter((x) => x !== p.id) : [...f, p.id]);
+  const saveLfg = (p) => { setLfg(p); setLfgOpen(false); setMatch(false); setToast({ title: "You're on the lookout", message: p.notify ? "We'll notify you when a group fits" : 'Check back on the Groups tab', icon: 'radar' });
+    if (p.notify) setTimeout(() => { setMatch(true); setToast({ title: 'We found a group for you', message: 'Wild Margins · 93% fit', tone: 'reward', icon: 'sparkles', action: 'View', onAction: goGroups, sticky: true }); }, 4500); };
+  const saveGroup = (g) => { const exists = groups.some((x) => x.id === g.id); setGroups(exists ? groups.map((x) => x.id === g.id ? g : x) : [g, ...groups]); setConfig(null); setTab('community'); setSection('groups'); setGroup(g); setToast({ title: exists ? 'Group updated' : g.name + ' created', message: g.privacy === 'private' ? 'Private · people request to join' : 'Public · anyone can join' }); };
+  window.BR_openBook = setBook;
+  const buy = (b, o, f) => setToast({ title: 'Opening ' + o.name, message: f.label + ' · $' + o.price.toFixed(2) + ' · referral link' });
+  const [profile, setProfile] = React.useState({ name: 'Sam Reyes', handle: 'samreads', bio: 'Slow reader, fast trivia. Mostly nature writing and anything with a moor in it.', avatarTone: 'clay', banner: 'moss', title: 'Trivia champ', pinned: ['Rebecca', 'Braiding Sweetgrass', 'The Hobbit'] });
+  const [appearance, setAppearance] = React.useState(() => { try { return { accent: 'moss', grain: true, covers: true, reduceMotion: false, libraryCols: '3', ...JSON.parse(localStorage.getItem('br-appearance') || '{}') }; } catch (e) { return { accent: 'moss', grain: true, covers: true, reduceMotion: false, libraryCols: '3' }; } });
+  React.useEffect(() => { localStorage.setItem('br-appearance', JSON.stringify(appearance)); }, [appearance]);
+  React.useEffect(() => { localStorage.setItem('br-tab', tab); }, [tab]);
+  React.useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), toast.sticky ? 5000 : 2600); return () => clearTimeout(t); }, [toast]);
+  const onTab = (t) => { setShowProfile(false); setPost(null); setBook(null); setPage(null); setConfig(null); setLfgOpen(false); if (t === 'scan') setOverlay('scan'); else { setTab(t); setGroup(null); } };
+  const add = (list, opts = {}) => {
+    setBooks([...list.map((b) => ({ ...b, fresh: true })), ...books.filter((x) => !list.some((b) => b.title === x.title)).map((b) => ({ ...b, fresh: false }))]);
+    setOverlay(null); setTab('library');
+    if (opts.single) { const b = list[0]; const where = { finished: 'Finished', reading: 'Currently reading', want: 'Want to read' }[b.shelf]; setToast({ title: b.shelf === 'finished' ? 'Nice one. ' + b.title + ' logged' : 'Added to ' + where, message: b.shelf === 'finished' && opts.share ? 'Shared with your groups' : b.title }); }
+    else setToast({ title: list.length + ' books shelved', message: 'Added to Want to read' });
+  };
+  const want = (b) => { if (saved.includes(b.title)) return; setSaved([...saved, b.title]); setBooks([{ ...b, shelf: 'want', fresh: true }, ...books.map((x) => ({ ...x, fresh: false }))]); setToast({ title: 'Saved to Want to read', message: b.title }); };
+  const finish = (s) => { setScore(s); setPlayed(true); setOverlay(null); setTab('community'); setSection('groups'); setGroup(groups[0]); };
+  return <div className={appearance.covers ? '' : 'no-covers'}><Phone vars={appearanceVars(appearance)}>
+    <StatusBar />
+    {tab === 'home' && <HomeScreen saved={saved} onWant={want} played={played} onPlay={() => setOverlay('trivia')} onOpenLibrary={() => setTab('library')} profile={profile} onOpenProfile={() => setShowProfile(true)} />}
+    {tab === 'library' && <LibraryScreen cols={Number(appearance.libraryCols)} books={books} onOpenScan={(m) => setOverlay(m === 'shelf' ? 'scan-shelf' : 'scan')} />}
+    {tab === 'community' && <CommunityScreen myPosts={myPosts} onPost={(p) => { setMyPosts([p, ...myPosts]); setToast({ title: 'Posted', message: p.audience === 'Everyone' ? 'Visible to everyone' : 'Shared with ' + p.audience, icon: 'send' }); }} section={section} setSection={setSection} saved={saved} onWant={want} onOpenGroup={setGroup} groups={groups} onNewGroup={() => setConfig('new')} lfg={lfg} onOpenLfg={() => setLfgOpen(true)} match={match} onDismissMatch={() => setMatch(false)} membership={membership} onJoin={join} following={following} onFollow={follow} />}
+    {tab === 'games' && <GamesScreen played={played} score={score} onPlay={() => setOverlay('trivia')} />}
+    {toast && <div style={{ position: 'absolute', left: 16, right: 16, bottom: book ? 110 : 104, zIndex: 40, animation: 'brIn var(--dur-base) var(--ease-out) both' }}><Toast tone={toast.tone || 'success'} icon={toast.icon || 'check'} title={toast.title} message={toast.message} action={toast.action || 'Undo'} onAction={() => { toast.onAction && toast.onAction(); setToast(null); }} style={{ maxWidth: 'none' }} /></div>}
+    <TabBar tab={tab} onTab={onTab} badge={{ community: match ? 16 : 15 }} />
+    {group && tab === 'community' && <GroupScreen key={group.id + (group.name || '')} group={groups.find((x) => x.id === group.id) || group} played={played} score={score} onBack={() => setGroup(null)} onPlay={() => setOverlay('trivia')} onConfigure={() => setConfig(groups.find((x) => x.id === group.id) || group)} />}
+    {config && <GroupConfig key={config === 'new' ? 'new' : config.id} group={config === 'new' ? null : config} onSave={saveGroup} onClose={() => setConfig(null)} />}
+    {lfgOpen && <LfgScreen prefs={lfg} onSave={saveLfg} onClose={() => setLfgOpen(false)} />}
+    {page && <PageScreen key={page} page={pageById(page)} onClose={() => setPage(null)} following={following} onFollow={follow} membership={membership} onJoin={join} />}
+    {(overlay === 'scan' || overlay === 'scan-shelf') && <ScanScreen initialMode={overlay === 'scan-shelf' ? 'shelf' : 'book'} onClose={() => setOverlay(null)} onAdd={add} />}
+    {overlay === 'trivia' && <TriviaScreen onExit={() => setOverlay(null)} onFinish={finish} />}
+    {book && <BookScreen key={book.title} book={book} saved={saved} onWant={want} onBuy={buy} onClose={() => setBook(null)} />}
+    {showProfile && <ProfileScreen profile={profile} setProfile={setProfile} appearance={appearance} setAppearance={setAppearance} books={books} played={played} myPosts={myPosts} comments={comments} onClose={() => setShowProfile(false)} />}
+    {post && <PostDetail key={post.item.id} item={post.item} comments={comments[post.item.id]} onComment={addComment} focus={post.focus} highlight={post.highlight} saved={saved} onWant={want} onClose={() => setPost(null)} />}
+  </Phone></div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script></body></html>

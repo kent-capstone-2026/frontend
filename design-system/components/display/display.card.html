@@ -1,0 +1,33 @@
+<!-- @dsCard group="Components" viewport="700x520" name="Display" subtitle="Card, BookCover, Badge, Tag, Avatar, ProgressBar" -->
+<!doctype html><html><head>
+
+<meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{margin:0;background:var(--surface-page)}*{box-sizing:border-box}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.m{font:var(--type-eyebrow);letter-spacing:var(--tracking-wide);text-transform:uppercase;color:var(--text-muted);width:84px;flex:none}</style></head>
+<body><div id="root"></div><script type="text/babel">
+const DS = window.BettereadsDesignSystem_bb270b;
+const { Card, BookCover, Badge, Tag, Avatar, ProgressBar, VerifiedMark } = DS;
+function App(){return <div style={{padding:20,display:'grid',gap:18}}>
+<div className="row" style={{alignItems:'flex-end',gap:14}}>
+<BookCover isbn="9780393635522" title="The Overstory" author="Richard Powers" tone="slate" size="lg"/>
+<BookCover isbn="9781571313560" title="Braiding Sweetgrass" author="R. W. Kimmerer" tone="moss" size="md"/>
+<BookCover isbn="9780141439549" title="Middlemarch" author="George Eliot" tone="clay" size="md"/>
+<BookCover title="Pilgrim at Tinker Creek" author="Annie Dillard" tone="ochre" size="md"/>
+<BookCover isbn="9780380730407" title="Rebecca" author="Daphne du Maurier" tone="berry" size="sm"/>
+<BookCover title="x" tone="bark" size="xs"/>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
+<Card><div style={{font:'var(--type-eyebrow)',letterSpacing:'.08em',color:'var(--text-muted)'}}>DEFAULT</div><div style={{font:'var(--type-h3)',marginTop:6}}>214 books</div></Card>
+<Card variant="brand" shape="leaf" interactive><div style={{font:'var(--type-eyebrow)',letterSpacing:'.08em',opacity:.8}}>BRAND · LEAF</div><div style={{font:'var(--type-h2)',marginTop:6}}>Trivia is live</div></Card>
+<Card variant="outline" interactive><div style={{font:'var(--type-eyebrow)',letterSpacing:'.08em',color:'var(--text-muted)'}}>OUTLINE</div><div style={{font:'var(--type-h3)',marginTop:6}}>Join a group</div></Card>
+</div>
+<div className="row"><Badge tone="clay" icon="flame">7 day streak</Badge><Badge tone="moss" variant="solid">Reading</Badge><Badge tone="ochre" variant="solid" icon="trophy">1st</Badge><Badge tone="slate">New</Badge><Badge tone="neutral">Owned</Badge><Badge tone="danger">Unmatched</Badge></div>
+<div className="row"><Tag selected>All books</Tag><Tag icon="leaf">Nature</Tag><Tag onClick={()=>{}}>Classics</Tag><Tag onRemove={()=>{}}>Poetry</Tag>
+<span style={{marginLeft:'auto',display:'flex',gap:8,alignItems:'center'}}><Avatar name="Fern Folio" shape="leaf" tone="moss"/><span style={{display:'inline-flex',gap:4,alignItems:'center',font:'var(--type-label)'}}>Nora <VerifiedMark/></span><VerifiedMark tone="ochre" size={18}/><Avatar name="Maya Okafor" ring/><Avatar name="Sam Reyes"/><Avatar name="Ines Park"/><Avatar name="Leo Brandt"/></span></div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}><ProgressBar value={62} label="The Overstory" showValue/><ProgressBar value={18} max={30} tone="clay" label="Yearly goal · 18 of 30"/></div>
+</div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script></body></html>
