@@ -23,6 +23,8 @@ export interface DialogProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const PANEL_MAX_WIDTH = 420;
+
 export function Dialog({ open, title, description, children, actions, onClose, inline, style }: DialogProps) {
   const t = useTheme();
   if (!open) return null;
@@ -32,7 +34,7 @@ export function Dialog({ open, title, description, children, actions, onClose, i
       accessibilityViewIsModal={!inline}
       accessibilityLabel={title}
       style={[
-        { width: '100%', maxWidth: 420, gap: 16, padding: 24, backgroundColor: t.colors.surface.card, borderRadius: t.radius.xl, boxShadow: t.shadows.lg },
+        { width: '100%', maxWidth: PANEL_MAX_WIDTH, gap: 16, padding: 24, backgroundColor: t.colors.surface.card, borderRadius: t.radius.xl, boxShadow: t.shadows.lg },
         style,
       ]}
     >
@@ -52,7 +54,9 @@ export function Dialog({ open, title, description, children, actions, onClose, i
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: t.colors.surface.overlay }}>
-        <Pressable onPress={() => undefined} style={{ width: '100%', alignItems: 'center' }}>
+        {/* Swallows presses on the panel so they don't reach the scrim. Sized to the panel, not the
+            scrim, so a press beside the panel still closes the dialog. */}
+        <Pressable onPress={() => undefined} style={{ width: '100%', maxWidth: PANEL_MAX_WIDTH, cursor: 'auto' }}>
           {panel}
         </Pressable>
       </Pressable>

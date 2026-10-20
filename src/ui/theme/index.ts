@@ -10,6 +10,7 @@ import { cornerRadius, layout, leafRadius, radius, space } from './spacing';
 import { STAMP_HEIGHT, glass, grainTexture, shadows, stamps } from './effects';
 import { bezier, duration, easing, enterRise } from './motion';
 import { font, fontNames, fontSize, lineHeight, tracking, type, type FontFamily, type FontWeight, type TypeRole } from './typography';
+import { breakpointFor, breakpoints, contentWidths, gutters, type Breakpoint, type ContentWidth } from './breakpoints';
 
 export const theme = {
   palette,
@@ -33,6 +34,9 @@ export const theme = {
   bezier,
   easing,
   enterRise,
+  breakpoints,
+  gutters,
+  contentWidths,
 } as const;
 
 export type Theme = typeof theme;
@@ -58,5 +62,6 @@ export {
   shadows, stamps, STAMP_HEIGHT, glass, grainTexture,
   duration, bezier, easing, enterRise,
   font, fontNames, fontSize, lineHeight, tracking, type,
+  breakpoints, breakpointFor, gutters, contentWidths,
 };
-export type { Colors, Palette, Tone, TypeRole, FontFamily, FontWeight };
+export type { Colors, Palette, Tone, TypeRole, FontFamily, FontWeight, Breakpoint, ContentWidth };

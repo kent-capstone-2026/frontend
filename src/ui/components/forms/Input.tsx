@@ -40,7 +40,7 @@ export function Input({ label, hint, error, icon, disabled, size = 'md', style, 
       {label ? <Text variant="label">{label}</Text> : null}
       <View style={{ justifyContent: 'center' }}>
         {icon ? (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: multiline ? 14 : (h - 18) / 2, zIndex: 1 }}>
+          <View style={{ pointerEvents: "none",  position: 'absolute', left: 14, top: multiline ? 14 : (h - 18) / 2, zIndex: 1 }}>
             <Icon name={icon} size={18} color={t.colors.text.subtle} />
           </View>
         ) : null}

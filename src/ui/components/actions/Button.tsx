@@ -2,6 +2,7 @@
  * Button — stamped pill: a hard 3px ledge that sinks when pressed. Use one primary per view.
  * Variants: primary (moss, main action) · secondary (clay, play/compete) · highlight (ochre, rewards) ·
  * outline (ink border) · ghost (no chrome). Sizes sm/md/lg = 36/44/54px. `fullWidth` for mobile CTAs.
+ * `loading` swaps the leading icon for a spinner and ignores presses while keeping the variant's colours.
  * Copy: 1–3 words, verb-first, sentence case ("Scan shelf", "Add 5 to library").
  *
  * Design: components/actions/Button.jsx
@@ -9,6 +10,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../../theme';
+import { Spinner } from '../feedback/Spinner';
 import { usePressState } from '../internal/usePressState';
 import { Text } from '../typography/Text';
 import { Icon, type IconName } from './Icon';
@@ -26,6 +28,8 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   /** Stretch to the container width (mobile CTAs). Otherwise the button hugs its label. */
   fullWidth?: boolean;
   disabled?: boolean;
+  /** Shows a spinner in place of the leading icon and ignores presses. */
+  loading?: boolean;
   /** A string label (styled for you) or custom content. */
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -37,9 +41,10 @@ const SIZES = {
   lg: { h: 54, px: 26, fs: 17, icon: 20, gap: 10 },
 } as const;
 
-export function Button({ variant = 'primary', size = 'md', icon, iconRight, fullWidth, disabled, children, style, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', icon, iconRight, fullWidth, disabled, loading, children, style, ...rest }: ButtonProps) {
   const t = useTheme();
-  const { hovered, pressed, handlers } = usePressState(disabled);
+  const inert = disabled || loading;
+  const { hovered, pressed, handlers } = usePressState(inert);
   const s = SIZES[size];
   const variants = {
     primary: { bg: t.palette.moss[600], hover: t.palette.moss[500], fg: t.colors.text.onBrand, stamp: t.stamps.moss, border: 'transparent' },
@@ -55,8 +60,8 @@ export function Button({ variant = 'primary', size = 'md', icon, iconRight, full
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      disabled={inert}
       {...handlers}
       {...rest}
       style={[
@@ -79,7 +84,11 @@ export function Button({ variant = 'primary', size = 'md', icon, iconRight, full
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size={s.icon} color={fg} /> : null}
+      {loading ? (
+        <Spinner size={s.icon} tone={fg === t.colors.text.onBrand ? 'onBrand' : 'ink'} accessibilityLabel="Working" />
+      ) : icon ? (
+        <Icon name={icon} size={s.icon} color={fg} />
+      ) : null}
       {typeof children === 'string' ? (
         <Text numberOfLines={1} style={{ fontFamily: t.font('body', 'semibold'), fontSize: s.fs, lineHeight: Math.round(s.fs * 1.2), letterSpacing: -0.005 * s.fs, color: fg }}>
           {children}

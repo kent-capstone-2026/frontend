@@ -1,5 +1,6 @@
-// Set EXPO_PUBLIC_API_URL to point the app at a deployed backend.
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
+
+export { API_URL };
 
 export type Book = {
   open_library_key: string;
@@ -9,11 +10,23 @@ export type Book = {
   cover_url: string | null;
 };
 
-async function request(path: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(`${API_URL}${path}`, init);
+/**
+ * Fetch from the API as the signed-in user. Every route except /auth/* requires a
+ * token; on a 401 the session is refreshed once and the call retried, and if that
+ * fails the app is signed out (AuthProvider listens for it).
+ */
+async function request(path: string, init?: RequestInit, retry = true): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  const token = getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+  if (response.status === 401 && retry) {
+    const user = await refreshSession();
+    if (user) return request(path, init, false);
+  }
   if (!response.ok) {
-    const { detail } = await response.json();
-    throw new Error(detail);
+    const detail = await response.json().then((j) => j.detail).catch(() => null);
+    throw new Error(typeof detail === "string" ? detail : `Request failed (${response.status})`);
   }
   return response;
 }

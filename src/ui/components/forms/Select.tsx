@@ -1,12 +1,14 @@
 /**
- * Select — a field that opens a bottom sheet of options (there is no native <select> on mobile).
- * Looks like Input (46px, ink border + ochre ring while open) with a chevron; the sheet is a warm card
- * on the dimmed scrim with the chosen option ticked in moss.
+ * Select — a field that opens a list of options (there is no native <select> on mobile).
+ * Looks like Input (46px, ink border + ochre ring while open) with a chevron. On phones the
+ * list is a bottom sheet; on tablets and desktop it is a centred panel. The chosen option is
+ * ticked in moss.
  *
  * Design: components/forms/Select.jsx
  */
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { useBreakpoint } from '../../hooks/useBreakpoint';
 import { useTheme } from '../../theme';
 import { Icon } from '../actions/Icon';
 import { usePressState } from '../internal/usePressState';
@@ -53,6 +55,7 @@ function OptionRow({ opt, selected, onPress }: { opt: SelectOption; selected: bo
 export function Select({ label, hint, error, options, value, defaultValue, placeholder = 'Select…', disabled, onChange, style }: SelectProps) {
   const t = useTheme();
   const { height: windowHeight } = useWindowDimensions();
+  const { isPhone: sheet } = useBreakpoint();
   const [inner, setInner] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const current = value ?? inner;
@@ -92,7 +95,7 @@ export function Select({ label, hint, error, options, value, defaultValue, place
         <Text numberOfLines={1} color={selected ? 'heading' : 'subtle'} style={{ flex: 1 }}>
           {selected?.label ?? placeholder}
         </Text>
-        <View pointerEvents="none" style={{ position: 'absolute', right: 14 }}>
+        <View style={{ pointerEvents: 'none', position: 'absolute', right: 14 }}>
           <Icon name="chevron-down" size={18} color={t.palette.bark[700]} />
         </View>
       </Pressable>
@@ -103,21 +106,27 @@ export function Select({ label, hint, error, options, value, defaultValue, place
       ) : null}
 
       <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.colors.surface.overlay }}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={() => setOpen(false)}
+          style={{
+            flex: 1,
+            backgroundColor: t.colors.surface.overlay,
+            justifyContent: sheet ? 'flex-end' : 'center',
+            alignItems: sheet ? 'stretch' : 'center',
+            padding: sheet ? 0 : 20,
+          }}
+        >
           <Pressable
             onPress={() => undefined}
-            style={{
-              backgroundColor: t.colors.surface.card,
-              borderTopLeftRadius: t.radius.xl,
-              borderTopRightRadius: t.radius.xl,
-              paddingTop: 12,
-              paddingHorizontal: 10,
-              paddingBottom: 32,
-              boxShadow: t.shadows.lg,
-              maxHeight: windowHeight * 0.7,
-            }}
+            style={[
+              { backgroundColor: t.colors.surface.card, boxShadow: t.shadows.lg, maxHeight: windowHeight * 0.7, paddingTop: 12, paddingHorizontal: 10, cursor: 'auto' },
+              sheet
+                ? { borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, paddingBottom: 32 }
+                : { width: '100%', maxWidth: 480, borderRadius: t.radius.xl, paddingBottom: 12 },
+            ]}
           >
-            <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: t.palette.paper[300], marginBottom: 12 }} />
+            {sheet ? <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: t.palette.paper[300], marginBottom: 12 }} /> : null}
             {label ? (
               <Text variant="h3" style={{ paddingHorizontal: 14, marginBottom: 8 }}>
                 {label}

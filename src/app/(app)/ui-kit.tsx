@@ -4,8 +4,9 @@
  * Not a product screen; safe to leave out of navigation.
  */
 import { useState, type ReactNode } from "react";
-import { ScrollView, View } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 
+import { useAuth } from "@/auth/AuthContext";
 import {
   AnswerOption,
   Avatar,
@@ -15,14 +16,15 @@ import {
   Card,
   Checkbox,
   Dialog,
-  Grain,
   Icon,
   IconButton,
   Input,
   LeaderboardRow,
   ProgressBar,
   Radio,
+  Screen,
   Select,
+  Spinner,
   Switch,
   Tabs,
   Tag,
@@ -30,12 +32,13 @@ import {
   Toast,
   Tooltip,
   VerifiedMark,
+  useBreakpoint,
   useTheme,
 } from "@/ui";
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, style }: { title: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={{ gap: 12 }}>
+    <View style={[{ gap: 12 }, style]}>
       <Text variant="eyebrow">{title}</Text>
       {children}
     </View>
@@ -48,21 +51,34 @@ function Row({ children, align = "center" }: { children: ReactNode; align?: "cen
 
 export default function UiKitScreen() {
   const t = useTheme();
+  const { isPhone } = useBreakpoint();
+  // Sections flow in one column on phones and two on wider screens.
+  const cell: ViewStyle = { flexBasis: isPhone ? "100%" : "46%", flexGrow: 1, minWidth: 0 };
+  const { state, signOut } = useAuth();
+  const user = state.status === "signedIn" ? state.user : null;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [shelf, setShelf] = useState("r");
   const [answer, setAnswer] = useState<string | null>(null);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.colors.surface.page }}>
-      <Grain />
-      <ScrollView contentContainerStyle={{ padding: t.layout.appGutter, paddingBottom: 80, gap: 36, maxWidth: 520, width: "100%", alignSelf: "center" }}>
+    <Screen width="wide" contentStyle={{ gap: 36 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <Text variant="bodySm" color="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+            Signed in as {user?.email ?? "…"}
+          </Text>
+          <Button variant="ghost" size="sm" icon="log-out" onPress={() => signOut()}>
+            Sign out
+          </Button>
+        </View>
+
         <View style={{ gap: 6 }}>
           <Text variant="eyebrow">Bettereads · UI kit</Text>
           <Text variant="h1">Every component, every variant</Text>
           <Text color="muted">A sunlit reading nook: paper, moss, terracotta, old spines.</Text>
         </View>
 
-        <Section title="Type">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 36 }}>
+        <Section title="Type" style={cell}>
           <Text variant="display">Aa Display</Text>
           <Text variant="h1">Heading one</Text>
           <Text variant="h2">Heading two</Text>
@@ -74,7 +90,7 @@ export default function UiKitScreen() {
           <Text variant="numeral">p. 311 of 502</Text>
         </Section>
 
-        <Section title="Buttons">
+        <Section title="Buttons" style={cell}>
           <Row>
             <Button icon="camera">Scan shelf</Button>
             <Button variant="secondary" iconRight="arrow-right">Play</Button>
@@ -105,7 +121,7 @@ export default function UiKitScreen() {
           </Row>
         </Section>
 
-        <Section title="Covers">
+        <Section title="Covers" style={cell}>
           <Row align="flex-end">
             <BookCover isbn="9780393635522" title="The Overstory" author="Richard Powers" tone="slate" size="lg" />
             <BookCover isbn="9781571313560" title="Braiding Sweetgrass" author="R. W. Kimmerer" tone="moss" size="md" />
@@ -115,7 +131,7 @@ export default function UiKitScreen() {
           </Row>
         </Section>
 
-        <Section title="Cards">
+        <Section title="Cards" style={cell}>
           <Card>
             <Text variant="eyebrow">Default</Text>
             <Text variant="h3" style={{ marginTop: 6 }}>214 books</Text>
@@ -146,7 +162,7 @@ export default function UiKitScreen() {
           </Row>
         </Section>
 
-        <Section title="Badges, tags, avatars">
+        <Section title="Badges, tags, avatars" style={cell}>
           <Row>
             <Badge tone="clay" icon="flame">7 day streak</Badge>
             <Badge tone="moss" variant="solid">Reading</Badge>
@@ -183,7 +199,7 @@ export default function UiKitScreen() {
           </Row>
         </Section>
 
-        <Section title="Forms">
+        <Section title="Forms" style={cell}>
           <Input label="Group name" placeholder="Sunday Readers" hint="Friends see this" />
           <Input icon="search" placeholder="Search title, author, ISBN" />
           <Input label="Invite code" defaultValue="BR-2041" error="That code has expired." />
@@ -195,7 +211,7 @@ export default function UiKitScreen() {
           <Switch label="Reduce motion" />
         </Section>
 
-        <Section title="Tabs">
+        <Section title="Tabs" style={cell}>
           <Tabs items={["Today", "This week", "All time"]} />
           <Tabs
             variant="underline"
@@ -210,7 +226,7 @@ export default function UiKitScreen() {
           />
         </Section>
 
-        <Section title="Game">
+        <Section title="Game" style={cell}>
           <View>
             {[
               ["A", "Middlemarch"],
@@ -236,7 +252,7 @@ export default function UiKitScreen() {
           </Card>
         </Section>
 
-        <Section title="Overlays">
+        <Section title="Overlays" style={cell}>
           <Toast tone="success" icon="check" title="Added to library" message="The Overstory is on your Want to read shelf." action="Undo" />
           <Toast tone="reward" icon="sparkles" title="Correct! +96" />
           <Toast tone="neutral" icon="users" title="Sunday Readers matched you" message="Fit 92% · 4 readers" action="View" />
@@ -275,7 +291,26 @@ export default function UiKitScreen() {
             }
           />
         </Section>
-      </ScrollView>
-    </View>
+
+        <Section title="Loading" style={cell}>
+          <Row>
+            <Spinner size="sm" />
+            <Spinner size="md" />
+            <Spinner size="lg" />
+            <Spinner tone="clay" />
+            <Spinner tone="ink" label="Finding your shelf…" />
+          </Row>
+          <Row>
+            <Button loading>Signing in…</Button>
+            <Button variant="secondary" loading>Saving</Button>
+            <Button variant="outline" loading>Continue with Google</Button>
+            <Button variant="ghost" loading size="sm">Loading</Button>
+          </Row>
+          <Card variant="brand" shape="leaf">
+            <Spinner tone="onBrand" label="Scanning 14 spines…" />
+          </Card>
+        </Section>
+        </View>
+    </Screen>
   );
 }

@@ -87,8 +87,8 @@ export function BookCover({ title, author, tone = 'moss', size = 'md', width, sr
           />
         ) : null}
         {/* Spine shading: a dark edge then a light highlight, like a real jacket wrapping the board */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '3%', backgroundColor: 'rgba(0,0,0,0.16)' }} />
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: '3%', width: '2%', backgroundColor: 'rgba(255,255,255,0.14)' }} />
+        <View style={{ pointerEvents: "none",  position: 'absolute', top: 0, bottom: 0, left: 0, width: '3%', backgroundColor: 'rgba(0,0,0,0.16)' }} />
+        <View style={{ pointerEvents: "none",  position: 'absolute', top: 0, bottom: 0, left: '3%', width: '2%', backgroundColor: 'rgba(255,255,255,0.14)' }} />
       </View>
     </View>
   );

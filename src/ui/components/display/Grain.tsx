@@ -18,7 +18,7 @@ export function Grain({ opacity = 1, radius, style }: GrainProps) {
   const t = useTheme();
   const corners: ViewStyle = typeof radius === 'number' ? { borderRadius: radius } : (radius ?? {});
   return (
-    <View pointerEvents="none" style={[{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' }, corners, style]}>
+    <View style={[{ pointerEvents: "none" }, { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' }, corners, style]}>
       <Image source={t.grainTexture} resizeMode="repeat" aria-hidden style={{ width: "100%", height: "100%", opacity }} />
     </View>
   );

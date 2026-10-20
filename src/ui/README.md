@@ -71,3 +71,18 @@ Not ported on purpose: the UI-kit chrome in `design-system/ui_kits/app/Chrome.js
 The design lives in Claude Design. To pull or push changes, run `/design-login` once in an interactive
 `claude` session on this machine, then use `/design-sync` (it reads and writes project files incrementally).
 The checked-in copy in `design-system/` omits only the compiled `_ds_bundle.js`.
+
+## Layout, screen sizes and loading
+
+- **`Screen`** is the page frame: paper background with grain, safe-area insets, a gutter that grows
+  with the screen (20 / 32 / 40px) and a centred content column (`width`: `narrow` 440 · `content` 720 ·
+  `wide` 1120 · `full`). `center` centres vertically, `keyboard` keeps inputs above the keyboard on iOS.
+  Every screen should start with it.
+- **Breakpoints** (`theme/breakpoints.ts`): phone < 600 ≤ tablet < 1024 ≤ desktop. `useBreakpoint()` gives
+  the current one plus `gutter`, and `useResponsive({ phone, tablet, desktop })` picks a value. The design is
+  mobile-first; wider screens get more gutter, a capped column and, where it helps, more columns.
+- **Minimum supported width is 360px.** Below that nothing is tested; on web the page scrolls sideways
+  instead of squashing. Components stretch or wrap above it: rows use `flexWrap`, cards and inputs
+  fill their column, dialogs and the Select panel cap at 420–480px and centre on wide screens.
+- **`Spinner`** is the loading indicator (sizes sm/md/lg, tones moss/clay/ink/onBrand, optional label).
+  `Button` takes `loading`, which shows the spinner in place of the icon and ignores presses.

@@ -45,12 +45,12 @@ export function Tooltip({ content, children, placement = 'top', open, style }: T
     >
       {children}
       <Animated.View
-        pointerEvents="none"
         accessibilityRole="text"
         accessibilityElementsHidden={!show}
         onLayout={(e) => setBubbleWidth(e.nativeEvent.layout.width)}
         style={[
           {
+            pointerEvents: 'none',
             position: 'absolute',
             left: '50%',
             zIndex: 50,

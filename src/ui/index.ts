@@ -4,6 +4,13 @@
  */
 export * from './theme';
 export { useBettereadsFonts, fontAssets } from './fonts';
+export { useBreakpoint, useResponsive, type BreakpointInfo } from './hooks/useBreakpoint';
+
+// Layout
+export { Screen, type ScreenProps } from './components/layout/Screen';
+
+// Feedback
+export { Spinner, type SpinnerProps, type SpinnerSize, type SpinnerTone } from './components/feedback/Spinner';
 
 // Typography
 export { Text, type TextProps } from './components/typography/Text';
