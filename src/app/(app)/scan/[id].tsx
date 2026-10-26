@@ -348,7 +348,7 @@ function ScanMeterRow({ meter, startedAt }: { meter: ScanMeter | null; startedAt
   const figure: TextStyle = { fontFamily: t.font("mono", "medium"), fontVariant: ["tabular-nums"], opacity: 0.9 };
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 10 }} accessibilityLiveRegion="polite">
-      <Text variant="bodySm" color="onBrand" style={figure}>{`${formatThousands(context)} tokens in context`}</Text>
+      <Text variant="bodySm" color="onBrand" style={figure}>{`${formatThousands(context)} tokens`}</Text>
       {closeUps ? <Text variant="bodySm" color="onBrand" style={figure}>{`${closeUps} close-ups`}</Text> : null}
       {elapsed !== null ? <Text variant="bodySm" color="onBrand" style={figure}>{formatClock(elapsed)}</Text> : null}
     </View>
