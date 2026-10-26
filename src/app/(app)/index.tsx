@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 
-// Signed-in users land on the UI kit for now; the book lookup form lives at /books.
+// Signed-in users land on their library; the UI kit gallery stays reachable at /ui-kit.
 export default function Index() {
-  return <Redirect href="/ui-kit" />;
+  return <Redirect href="/library" />;
 }

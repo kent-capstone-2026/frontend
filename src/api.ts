@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
 
 export { API_URL };
@@ -48,4 +49,161 @@ export async function saveBook(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, open_library_key: openLibraryKey }),
   });
+}
+
+// --- Shelf scans --------------------------------------------------------------------------
+
+export type ScanStatus = "queued" | "processing" | "ready" | "failed" | "cancelled";
+export type MatchState = "matched" | "needs_review" | "not_found";
+
+export type Candidate = {
+  open_library_key: string;
+  book_name: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+  /** 0-100, how well it fits what was read off the shelf */
+  score: number | null;
+};
+
+export type ScanItem = {
+  id: number;
+  position: number;
+  photo_index: number;
+  shelf: number | null;
+  title: string;
+  authors: string[];
+  /** What was printed on the book, as the model read it */
+  raw_text: string | null;
+  confidence: "high" | "medium" | "low";
+  /** read: text seen on the book; inferred: from series/cover context; hidden: text obscured */
+  source: "read" | "inferred" | "hidden";
+  kind: "spine" | "flat" | "face" | null;
+  isbn: string | null;
+  notes: string | null;
+  out_of_frame: boolean;
+  match_state: MatchState;
+  match_score: number | null;
+  selected_key: string | null;
+  candidates: Candidate[];
+  removed: boolean;
+  added_to_shelf: boolean;
+};
+
+export type ScanStats = {
+  rounds?: number;
+  crop_calls?: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  cost?: number | null;
+  seconds?: number;
+  model?: string;
+};
+
+export type Scan = {
+  id: string;
+  status: ScanStatus;
+  photos: { width: number; height: number }[];
+  error: string | null;
+  /** What the worker is doing right now (while processing); mostly written by the model itself */
+  progress: string | null;
+  /** 1 = next to be read; only while queued */
+  queue_position: number | null;
+  /** Worker processes alive right now; 0 means nothing moves until one starts */
+  readers_online: number;
+  stats: ScanStats | null;
+  created_at: string;
+  finished_at: string | null;
+  confirmed_at: string | null;
+  items: ScanItem[];
+};
+
+export type ScanSummary = {
+  id: string;
+  status: ScanStatus;
+  photo_count: number;
+  item_count: number;
+  created_at: string;
+  confirmed_at: string | null;
+};
+
+export type LibraryItem = {
+  id: number;
+  book_name: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+  open_library_key: string | null;
+  custom: boolean;
+  reading_progress: string;
+  added_at: string;
+};
+
+/** A photo ready to upload: a local file URI on native, a blob/data URL on web. */
+export type UploadPhoto = { uri: string; name: string; type: string };
+
+async function filePart(photo: UploadPhoto): Promise<Blob> {
+  if (Platform.OS === "web") {
+    const blob = await (await fetch(photo.uri)).blob();
+    return new File([blob], photo.name, { type: photo.type });
+  }
+  // React Native's FormData takes a {uri, name, type} object where a Blob would go.
+  return { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob;
+}
+
+/** Upload shelf photos; the scan comes back queued and is read by the worker. */
+export async function createScan(photos: UploadPhoto[]): Promise<Scan> {
+  const form = new FormData();
+  for (const photo of photos) form.append("photos", await filePart(photo), photo.name);
+  const response = await request("/scans", { method: "POST", body: form });
+  return response.json();
+}
+
+export async function getScan(id: string): Promise<Scan> {
+  return (await request(`/scans/${id}`)).json();
+}
+
+export async function listScans(): Promise<ScanSummary[]> {
+  return (await request("/scans")).json();
+}
+
+export async function cancelScan(id: string): Promise<Scan> {
+  return (await request(`/scans/${id}/cancel`, { method: "POST" })).json();
+}
+
+export type ItemPatch = {
+  title?: string;
+  authors?: string[];
+  /** Send `choose: true` with `selected_key` (or null for "none of these") to pick a candidate. */
+  choose?: boolean;
+  selected_key?: string | null;
+  removed?: boolean;
+};
+
+export async function updateScanItem(scanId: string, itemId: number, patch: ItemPatch): Promise<ScanItem> {
+  const response = await request(`/scans/${scanId}/items/${itemId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  return response.json();
+}
+
+export type ConfirmResult = { added: number; already_owned: number; custom: number; skipped: number };
+
+export async function confirmScan(scanId: string, options: { item_ids?: number[]; add_unmatched_as_custom?: boolean } = {}): Promise<ConfirmResult> {
+  const response = await request(`/scans/${scanId}/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(options),
+  });
+  return response.json();
+}
+
+export async function listLibrary(): Promise<LibraryItem[]> {
+  return (await request("/library")).json();
+}
+
+export async function lookupIsbn(isbn: string): Promise<Book[]> {
+  return (await request(`/books/isbn/${encodeURIComponent(isbn)}`)).json();
 }
