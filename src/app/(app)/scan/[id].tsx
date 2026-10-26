@@ -6,9 +6,10 @@
  */
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, useWindowDimensions, View, type TextStyle } from "react-native";
 
-import { cancelScan, confirmScan, getScan, updateScanItem, type Candidate, type ConfirmResult, type Scan, type ScanItem } from "@/api";
+import { cancelScan, confirmScan, getScan, updateScanItem, type Candidate, type ConfirmResult, type Scan, type ScanItem, type ScanMeter } from "@/api";
+import { formatClock, formatThousands, useAnimatedNumber, useNow } from "@/scan/useAnimatedNumber";
 import { Badge, BookCover, Button, Card, Checkbox, Dialog, IconButton, Input, Screen, Spinner, Text, useTheme, type BadgeTone } from "@/ui";
 
 const POLL_MS = 2000;
@@ -116,7 +117,6 @@ export default function ScanDetailScreen() {
 
   // --- Waiting on the worker --------------------------------------------------------------
   if (scan.status === "queued" || scan.status === "processing") {
-    const stats = scan.stats ?? {};
     const queued = scan.status === "queued";
     const nobodyReading = scan.readers_online === 0;
     const position = scan.queue_position ?? 1;
@@ -128,7 +128,6 @@ export default function ScanDetailScreen() {
           ? "A reader will pick your photos up as soon as it finishes what it is on."
           : `${position - 1} ${position - 1 === 1 ? "scan is" : "scans are"} ahead of you.`
       : (scan.progress ?? "Getting started…");
-    const detailParts = [stats.rounds ? `round ${stats.rounds}` : null, stats.crop_calls ? `${stats.crop_calls} close-ups` : null, stats.seconds ? `${Math.round(stats.seconds)}s` : null].filter(Boolean);
     return (
       <Screen center>
         <Card variant="brand" shape="leaf">
@@ -142,11 +141,7 @@ export default function ScanDetailScreen() {
           <Text color="onBrand" align="center" style={{ marginTop: 8 }}>
             {detail}
           </Text>
-          {!queued && detailParts.length ? (
-            <Text variant="bodySm" color="onBrand" align="center" style={{ marginTop: 6, opacity: 0.8 }}>
-              {detailParts.join(" · ")}
-            </Text>
-          ) : null}
+          {!queued ? <ScanMeterRow meter={scan.meter} startedAt={scan.started_at} /> : null}
           {!queued ? (
             <Text variant="bodySm" color="onBrand" align="center" style={{ marginTop: 6, opacity: 0.8 }}>
               It takes a closer look at anything it cannot read, so a full shelf can take a few minutes.
@@ -335,6 +330,28 @@ export default function ScanDetailScreen() {
 
       <ItemEditor scanId={scan.id} item={editing} onClose={() => setEditing(null)} onChange={replaceItem} />
     </Screen>
+  );
+}
+
+// --- The live meter under the progress line --------------------------------------------------
+
+function ScanMeterRow({ meter, startedAt }: { meter: ScanMeter | null; startedAt: string | null }) {
+  const t = useTheme();
+  // The context figure is the size of the conversation the model is reading right now; it
+  // grows with each close-up and is what caching keeps affordable. Each poll brings a new
+  // value and the counter glides to it over one fixed beat.
+  const context = useAnimatedNumber(meter?.context_tokens ?? 0);
+  const closeUps = meter?.crop_calls ?? 0;
+  const now = useNow();
+  const elapsed = startedAt ? Math.max(0, Math.floor((now - Date.parse(startedAt)) / 1000)) : null;
+  // Tabular digits keep the figures from jiggling sideways as they tick.
+  const figure: TextStyle = { fontFamily: t.font("mono", "medium"), fontVariant: ["tabular-nums"], opacity: 0.9 };
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 10 }} accessibilityLiveRegion="polite">
+      <Text variant="bodySm" color="onBrand" style={figure}>{`${formatThousands(context)} tokens in context`}</Text>
+      {closeUps ? <Text variant="bodySm" color="onBrand" style={figure}>{`${closeUps} close-ups`}</Text> : null}
+      {elapsed !== null ? <Text variant="bodySm" color="onBrand" style={figure}>{formatClock(elapsed)}</Text> : null}
+    </View>
   );
 }
 

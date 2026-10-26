@@ -90,14 +90,13 @@ export type ScanItem = {
   added_to_shelf: boolean;
 };
 
-export type ScanStats = {
-  rounds?: number;
-  crop_calls?: number;
-  input_tokens?: number;
-  output_tokens?: number;
-  cost?: number | null;
-  seconds?: number;
-  model?: string;
+/** What the app may show while a scan runs; cost and totals never leave the server. */
+export type ScanMeter = {
+  rounds: number;
+  crop_calls: number;
+  /** Tokens in the conversation the model read in its latest round */
+  context_tokens: number;
+  seconds: number;
 };
 
 export type Scan = {
@@ -111,8 +110,10 @@ export type Scan = {
   queue_position: number | null;
   /** Worker processes alive right now; 0 means nothing moves until one starts */
   readers_online: number;
-  stats: ScanStats | null;
+  meter: ScanMeter | null;
   created_at: string;
+  /** When the current attempt began; null while queued */
+  started_at: string | null;
   finished_at: string | null;
   confirmed_at: string | null;
   items: ScanItem[];
