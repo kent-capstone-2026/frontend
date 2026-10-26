@@ -8,7 +8,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View, type TextStyle } from "react-native";
 
-import { cancelScan, confirmScan, getScan, updateScanItem, type Candidate, type ConfirmResult, type Scan, type ScanItem, type ScanMeter } from "@/api";
+import { cancelScan, confirmScan, deleteScan, getScan, updateScanItem, type Candidate, type ConfirmResult, type Scan, type ScanItem, type ScanMeter } from "@/api";
 import { formatClock, formatThousands, useAnimatedNumber, useNow } from "@/scan/useAnimatedNumber";
 import { Badge, BookCover, Button, Card, Checkbox, Dialog, IconButton, Input, Screen, Spinner, Text, useTheme, type BadgeTone } from "@/ui";
 
@@ -45,6 +45,8 @@ export default function ScanDetailScreen() {
   const [addUnmatched, setAddUnmatched] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<ConfirmResult | null>(null);
+  const [askingDelete, setAskingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -106,6 +108,39 @@ export default function ScanDetailScreen() {
   }
 
   const goToLibrary = () => router.replace("/library");
+
+  async function remove() {
+    if (!scan) return;
+    setDeleting(true);
+    try {
+      await deleteScan(scan.id);
+      goToLibrary();
+    } catch (e) {
+      setError(errorMessage(e));
+      setDeleting(false);
+      setAskingDelete(false);
+    }
+  }
+
+  // The same confirmation wherever a scan can be thrown away.
+  const deleteDialog = (
+    <Dialog
+      open={askingDelete}
+      title="Delete this scan?"
+      description="The photos and the books it found will be deleted. Anything already added to your library stays."
+      onClose={() => (deleting ? undefined : setAskingDelete(false))}
+      actions={
+        <>
+          <Button variant="ghost" disabled={deleting} onPress={() => setAskingDelete(false)}>
+            Keep it
+          </Button>
+          <Button variant="secondary" icon="trash" loading={deleting} onPress={remove}>
+            Delete
+          </Button>
+        </>
+      }
+    />
+  );
 
   if (!scan) {
     return (
@@ -173,13 +208,20 @@ export default function ScanDetailScreen() {
     );
   }
 
-  if (scan.status === "failed" || scan.status === "cancelled") {
+  if (scan.status === "failed" || scan.status === "cancelled" || scan.status === "expired") {
+    const heading = { failed: "That scan did not work", cancelled: "Scan cancelled", expired: "This scan expired" }[scan.status];
+    const detail =
+      scan.status === "failed"
+        ? (scan.error ?? "The photos could not be read.")
+        : scan.status === "cancelled"
+          ? "Nothing was added to your library."
+          : "Scans are kept for a week to be reviewed; this one was not confirmed in time, so its photos and books were deleted.";
     return (
       <Screen center>
         <Card variant="outline">
-          <Text variant="h2">{scan.status === "failed" ? "That scan did not work" : "Scan cancelled"}</Text>
+          <Text variant="h2">{heading}</Text>
           <Text color="muted" style={{ marginTop: 8 }}>
-            {scan.status === "failed" ? (scan.error ?? "The photos could not be read.") : "Nothing was added to your library."}
+            {detail}
           </Text>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
             <Button icon="camera" onPress={() => router.replace("/scan")}>
@@ -188,8 +230,17 @@ export default function ScanDetailScreen() {
             <Button variant="ghost" onPress={goToLibrary}>
               Back to library
             </Button>
+            <Button variant="ghost" icon="trash" onPress={() => setAskingDelete(true)}>
+              Delete
+            </Button>
           </View>
+          {error ? (
+            <Text color="danger" style={{ marginTop: 12 }}>
+              {error}
+            </Text>
+          ) : null}
         </Card>
+        {deleteDialog}
       </Screen>
     );
   }
@@ -328,7 +379,14 @@ export default function ScanDetailScreen() {
         </Text>
       </Card>
 
+      <View style={{ alignItems: "center", marginTop: 16 }}>
+        <Button variant="ghost" size="sm" icon="trash" onPress={() => setAskingDelete(true)}>
+          Delete this scan
+        </Button>
+      </View>
+
       <ItemEditor scanId={scan.id} item={editing} onClose={() => setEditing(null)} onChange={replaceItem} />
+      {deleteDialog}
     </Screen>
   );
 }

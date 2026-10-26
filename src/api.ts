@@ -53,7 +53,7 @@ export async function saveBook(
 
 // --- Shelf scans --------------------------------------------------------------------------
 
-export type ScanStatus = "queued" | "processing" | "ready" | "failed" | "cancelled";
+export type ScanStatus = "queued" | "processing" | "ready" | "failed" | "cancelled" | "expired";
 export type MatchState = "matched" | "needs_review" | "not_found";
 
 export type Candidate = {
@@ -170,6 +170,11 @@ export async function listScans(): Promise<ScanSummary[]> {
 
 export async function cancelScan(id: string): Promise<Scan> {
   return (await request(`/scans/${id}/cancel`, { method: "POST" })).json();
+}
+
+/** Throw a scan away: photos, found books and the record. Books already on the shelf stay. */
+export async function deleteScan(id: string): Promise<void> {
+  await request(`/scans/${id}`, { method: "DELETE" });
 }
 
 export type ItemPatch = {
