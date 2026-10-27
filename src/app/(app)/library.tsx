@@ -63,9 +63,14 @@ export default function LibraryScreen() {
           <Text variant="eyebrow">Bettereads</Text>
           <Text variant="h1">Your library</Text>
         </View>
-        <Button icon="camera" onPress={() => router.push("/scan")}>
-          Scan a shelf
-        </Button>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <Button icon="camera" onPress={() => router.push("/scan")}>
+            Scan a shelf
+          </Button>
+          <Button variant="outline" icon="headphones" onPress={() => router.push("/audible")}>
+            Audible
+          </Button>
+        </View>
       </View>
 
       {openScans.length > 0 ? (

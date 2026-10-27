@@ -102,6 +102,8 @@ export type ScanMeter = {
 export type Scan = {
   id: string;
   status: ScanStatus;
+  /** "photos": a shelf read by the vision model; "audible": an imported Audible library */
+  source: ScanSource;
   photos: { width: number; height: number }[];
   error: string | null;
   /** What the worker is doing right now (while processing); mostly written by the model itself */
@@ -119,9 +121,12 @@ export type Scan = {
   items: ScanItem[];
 };
 
+export type ScanSource = "photos" | "audible";
+
 export type ScanSummary = {
   id: string;
   status: ScanStatus;
+  source: ScanSource;
   photo_count: number;
   item_count: number;
   created_at: string;
@@ -166,6 +171,52 @@ export async function getScan(id: string): Promise<Scan> {
 
 export async function listScans(): Promise<ScanSummary[]> {
   return (await request("/scans")).json();
+}
+
+// --- Audible -----------------------------------------------------------------------------------
+// The account is linked by signing in on Amazon's own page; the API registers Bookbinder as an
+// Audible device on the account and keeps the tokens. An import is a scan with source "audible".
+
+export type AudibleCountry = { code: string; name: string };
+
+export type AudibleAccount = {
+  country_code: string;
+  country: string;
+  customer_name: string | null;
+  linked_at: string;
+  last_import_at: string | null;
+};
+
+export type AudibleLinkStart = { state: string; login_url: string; expires_in: number };
+
+function json(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export async function listAudibleCountries(): Promise<AudibleCountry[]> {
+  return (await request("/audible/countries")).json();
+}
+
+export async function getAudibleAccount(): Promise<AudibleAccount | null> {
+  return (await request("/audible/account")).json();
+}
+
+export async function startAudibleLink(country_code: string): Promise<AudibleLinkStart> {
+  return (await request("/audible/link/start", json({ country_code }))).json();
+}
+
+/** `redirect_url` is the Amazon address the sign-in ended on (…/ap/maplanding?openid.oa2.authorization_code=…). */
+export async function completeAudibleLink(state: string, redirect_url: string): Promise<AudibleAccount> {
+  return (await request("/audible/link/complete", json({ state, redirect_url }))).json();
+}
+
+export async function disconnectAudible(): Promise<void> {
+  await request("/audible/account", { method: "DELETE" });
+}
+
+/** Queue an import of the linked library; follow it on /scan/[id] like any scan. */
+export async function importAudible(): Promise<Scan> {
+  return (await request("/audible/import", { method: "POST" })).json();
 }
 
 export async function cancelScan(id: string): Promise<Scan> {

@@ -155,12 +155,13 @@ export default function ScanDetailScreen() {
     const queued = scan.status === "queued";
     const nobodyReading = scan.readers_online === 0;
     const position = scan.queue_position ?? 1;
-    const title = queued ? (position === 1 ? "You're next in line" : `${ordinal(position)} in line`) : "Reading your shelf…";
+    const audible = scan.source === "audible";
+    const title = queued ? (position === 1 ? "You're next in line" : `${ordinal(position)} in line`) : audible ? "Fetching your Audible library…" : "Reading your shelf…";
     const detail = queued
       ? nobodyReading
-        ? "No reader is running right now. Your photos are safely queued and will be read the moment one comes online."
+        ? `No reader is running right now. Your ${audible ? "import" : "photos"} will be picked up the moment one comes online.`
         : position === 1
-          ? "A reader will pick your photos up as soon as it finishes what it is on."
+          ? `A reader will pick your ${audible ? "import" : "photos"} up as soon as it finishes what it is on.`
           : `${position - 1} ${position - 1 === 1 ? "scan is" : "scans are"} ahead of you.`
       : (scan.progress ?? "Getting started…");
     return (
@@ -177,9 +178,14 @@ export default function ScanDetailScreen() {
             {detail}
           </Text>
           {!queued ? <ScanMeterRow meter={scan.meter} startedAt={scan.started_at} /> : null}
-          {!queued ? (
+          {!queued && !audible ? (
             <Text variant="bodySm" color="onBrand" align="center" style={{ marginTop: 6, opacity: 0.8 }}>
               It takes a closer look at anything it cannot read, so a full shelf can take a few minutes.
+            </Text>
+          ) : null}
+          {!queued && audible ? (
+            <Text variant="bodySm" color="onBrand" align="center" style={{ marginTop: 6, opacity: 0.8 }}>
+              Every title is looked up on Open Library, so a large library takes a few minutes.
             </Text>
           ) : null}
           {queued && nobodyReading ? (
@@ -212,7 +218,7 @@ export default function ScanDetailScreen() {
     const heading = { failed: "That scan did not work", cancelled: "Scan cancelled", expired: "This scan expired" }[scan.status];
     const detail =
       scan.status === "failed"
-        ? (scan.error ?? "The photos could not be read.")
+        ? (scan.error ?? (scan.source === "audible" ? "The library could not be imported." : "The photos could not be read."))
         : scan.status === "cancelled"
           ? "Nothing was added to your library."
           : "Scans are kept for a week to be reviewed; this one was not confirmed in time, so its photos and books were deleted.";
@@ -224,9 +230,15 @@ export default function ScanDetailScreen() {
             {detail}
           </Text>
           <View style={{ flexDirection: "row", gap: 10, marginTop: 20, flexWrap: "wrap" }}>
-            <Button icon="camera" onPress={() => router.replace("/scan")}>
-              Scan again
-            </Button>
+            {scan.source === "audible" ? (
+              <Button icon="headphones" onPress={() => router.replace("/audible")}>
+                Back to Audible
+              </Button>
+            ) : (
+              <Button icon="camera" onPress={() => router.replace("/scan")}>
+                Scan again
+              </Button>
+            )}
             <Button variant="ghost" onPress={goToLibrary}>
               Back to library
             </Button>
@@ -375,7 +387,7 @@ export default function ScanDetailScreen() {
           {willAdd === 0 ? "Nothing to add yet" : `Add ${willAdd} ${willAdd === 1 ? "book" : "books"} to my library`}
         </Button>
         <Text variant="bodySm" color="muted" align="center" style={{ marginTop: 8 }}>
-          Books already on your shelf are skipped. Your photos are deleted afterwards.
+          {scan.source === "audible" ? "Books already on your shelf are skipped." : "Books already on your shelf are skipped. Your photos are deleted afterwards."}
         </Text>
       </Card>
 
