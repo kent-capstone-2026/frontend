@@ -6,9 +6,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { listLibrary, listScans, type LibraryItem, type ScanSummary } from "@/api";
+import { clearLibrary, listLibrary, listScans, type LibraryItem, type ScanSummary } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
-import { Badge, BookCover, Button, Card, Screen, Spinner, Text, useTheme } from "@/ui";
+import { Badge, BookCover, Button, Card, Dialog, Screen, Spinner, Text, useTheme } from "@/ui";
 
 function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
@@ -21,6 +21,8 @@ export default function LibraryScreen() {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
   const [openScans, setOpenScans] = useState<ScanSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [askingClear, setAskingClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -33,6 +35,19 @@ export default function LibraryScreen() {
       setError(errorMessage(e));
     }
   }, []);
+
+  async function clearAll() {
+    setClearing(true);
+    try {
+      await clearLibrary();
+      setAskingClear(false);
+      await load();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setClearing(false);
+    }
+  }
 
   // Reload whenever the screen comes back into view (after a scan is confirmed, for example).
   useFocusEffect(
@@ -122,6 +137,11 @@ export default function LibraryScreen() {
       )}
 
       <View style={{ marginTop: 32, alignItems: "center", gap: 8 }}>
+        {items && items.length > 0 ? (
+          <Button variant="ghost" size="sm" icon="trash" onPress={() => setAskingClear(true)}>
+            Delete library
+          </Button>
+        ) : null}
         <Button variant="ghost" size="sm" onPress={() => router.push("/ui-kit")}>
           UI kit
         </Button>
@@ -132,6 +152,23 @@ export default function LibraryScreen() {
           Covers from Open Library
         </Text>
       </View>
+
+      <Dialog
+        open={askingClear}
+        title="Delete your whole library?"
+        description={`All ${items?.length ?? 0} books come off your shelf. Scans you have reviewed are kept and can be confirmed again.`}
+        onClose={() => (clearing ? undefined : setAskingClear(false))}
+        actions={
+          <>
+            <Button variant="ghost" disabled={clearing} onPress={() => setAskingClear(false)}>
+              Keep it
+            </Button>
+            <Button variant="secondary" icon="trash" loading={clearing} onPress={clearAll}>
+              Delete everything
+            </Button>
+          </>
+        }
+      />
     </Screen>
   );
 }

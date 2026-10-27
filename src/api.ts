@@ -210,6 +210,11 @@ export async function listLibrary(): Promise<LibraryItem[]> {
   return (await request("/library")).json();
 }
 
+/** Remove every book from the shelf (demo convenience). Returns how many were removed. */
+export async function clearLibrary(): Promise<{ removed: number }> {
+  return (await request("/library", { method: "DELETE" })).json();
+}
+
 export async function lookupIsbn(isbn: string): Promise<Book[]> {
   return (await request(`/books/isbn/${encodeURIComponent(isbn)}`)).json();
 }
