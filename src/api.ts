@@ -269,3 +269,27 @@ export async function clearLibrary(): Promise<{ removed: number }> {
 export async function lookupIsbn(isbn: string): Promise<Book[]> {
   return (await request(`/books/isbn/${encodeURIComponent(isbn)}`)).json();
 }
+
+/** Add a book picked from a search. Adding one already on the shelf returns the existing entry. */
+export async function addToLibrary(query: string, openLibraryKey: string): Promise<LibraryItem> {
+  const response = await request("/library", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, open_library_key: openLibraryKey }),
+  });
+  return response.json();
+}
+
+/** Add a book Open Library doesn't have, from a typed title and author. */
+export async function addCustomBook(bookName: string, author: string): Promise<LibraryItem> {
+  const response = await request("/library/custom", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ book_name: bookName, author }),
+  });
+  return response.json();
+}
+
+export async function removeFromLibrary(id: number): Promise<void> {
+  await request(`/library/${id}`, { method: "DELETE" });
+}

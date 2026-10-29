@@ -6,9 +6,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { clearLibrary, listLibrary, listScans, type LibraryItem, type ScanSummary } from "@/api";
+import { clearLibrary, listLibrary, listScans, removeFromLibrary, type LibraryItem, type ScanSummary } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
-import { Badge, BookCover, Button, Card, Dialog, Screen, Spinner, Text, useTheme } from "@/ui";
+import { Badge, BookCover, Button, Card, Dialog, IconButton, Screen, Spinner, Text, useTheme } from "@/ui";
 
 function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
@@ -23,6 +23,7 @@ export default function LibraryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [askingClear, setAskingClear] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -49,6 +50,18 @@ export default function LibraryScreen() {
     }
   }
 
+  async function remove(id: number) {
+    setRemoving(id);
+    try {
+      await removeFromLibrary(id);
+      setItems((all) => all?.filter((b) => b.id !== id) ?? null);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setRemoving(null);
+    }
+  }
+
   // Reload whenever the screen comes back into view (after a scan is confirmed, for example).
   useFocusEffect(
     useCallback(() => {
@@ -63,8 +76,11 @@ export default function LibraryScreen() {
           <Text variant="eyebrow">Bettereads</Text>
           <Text variant="h1">Your library</Text>
         </View>
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Button icon="camera" onPress={() => router.push("/scan")}>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", maxWidth: "100%" }}>
+          <Button icon="plus" onPress={() => router.push("/add-book")}>
+            Add a book
+          </Button>
+          <Button variant="outline" icon="camera" onPress={() => router.push("/scan")}>
             Scan a shelf
           </Button>
           <Button variant="outline" icon="headphones" onPress={() => router.push("/audible")}>
@@ -108,9 +124,14 @@ export default function LibraryScreen() {
           <Text color="onBrand" style={{ marginTop: 8, marginBottom: 16 }}>
             Take a photo of the spines and we will read the titles, look each one up, and let you check the list before anything is added.
           </Text>
-          <Button variant="highlight" icon="camera" onPress={() => router.push("/scan")}>
-            Scan your first shelf
-          </Button>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            <Button variant="highlight" icon="camera" onPress={() => router.push("/scan")}>
+              Scan your first shelf
+            </Button>
+            <Button variant="outline" icon="plus" onPress={() => router.push("/add-book")}>
+              Add one by hand
+            </Button>
+          </View>
         </Card>
       ) : (
         <View style={{ gap: 10 }}>
@@ -135,6 +156,14 @@ export default function LibraryScreen() {
                     </Badge>
                   ) : null}
                 </View>
+                <IconButton
+                  icon="trash"
+                  label={`Remove ${book.book_name}`}
+                  variant="ghost"
+                  size="sm"
+                  disabled={removing === book.id}
+                  onPress={() => remove(book.id)}
+                />
               </View>
             </Card>
           ))}
