@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
 
 export { API_URL };
@@ -48,4 +49,223 @@ export async function saveBook(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, open_library_key: openLibraryKey }),
   });
+}
+
+// --- Shelf scans --------------------------------------------------------------------------
+
+export type ScanStatus = "queued" | "processing" | "ready" | "failed" | "cancelled" | "expired";
+export type MatchState = "matched" | "needs_review" | "not_found";
+
+export type Candidate = {
+  open_library_key: string;
+  book_name: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+  /** 0-100, how well it fits what was read off the shelf */
+  score: number | null;
+};
+
+export type ScanItem = {
+  id: number;
+  position: number;
+  photo_index: number;
+  shelf: number | null;
+  title: string;
+  authors: string[];
+  /** What was printed on the book, as the model read it */
+  raw_text: string | null;
+  confidence: "high" | "medium" | "low";
+  /** read: text seen on the book; inferred: from series/cover context; hidden: text obscured */
+  source: "read" | "inferred" | "hidden";
+  kind: "spine" | "flat" | "face" | null;
+  isbn: string | null;
+  notes: string | null;
+  out_of_frame: boolean;
+  match_state: MatchState;
+  match_score: number | null;
+  selected_key: string | null;
+  candidates: Candidate[];
+  removed: boolean;
+  added_to_shelf: boolean;
+};
+
+/** What the app may show while a scan runs; cost and totals never leave the server. */
+export type ScanMeter = {
+  rounds: number;
+  crop_calls: number;
+  /** Tokens in the conversation the model read in its latest round */
+  context_tokens: number;
+  seconds: number;
+};
+
+export type Scan = {
+  id: string;
+  status: ScanStatus;
+  /** "photos": a shelf read by the vision model; "audible": an imported Audible library */
+  source: ScanSource;
+  photos: { width: number; height: number }[];
+  error: string | null;
+  /** What the worker is doing right now (while processing); mostly written by the model itself */
+  progress: string | null;
+  /** 1 = next to be read; only while queued */
+  queue_position: number | null;
+  /** Worker processes alive right now; 0 means nothing moves until one starts */
+  readers_online: number;
+  meter: ScanMeter | null;
+  created_at: string;
+  /** When the current attempt began; null while queued */
+  started_at: string | null;
+  finished_at: string | null;
+  confirmed_at: string | null;
+  items: ScanItem[];
+};
+
+export type ScanSource = "photos" | "audible";
+
+export type ScanSummary = {
+  id: string;
+  status: ScanStatus;
+  source: ScanSource;
+  photo_count: number;
+  item_count: number;
+  created_at: string;
+  confirmed_at: string | null;
+};
+
+export type LibraryItem = {
+  id: number;
+  book_name: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+  open_library_key: string | null;
+  custom: boolean;
+  reading_progress: string;
+  added_at: string;
+};
+
+/** A photo ready to upload: a local file URI on native, a blob/data URL on web. */
+export type UploadPhoto = { uri: string; name: string; type: string };
+
+async function filePart(photo: UploadPhoto): Promise<Blob> {
+  if (Platform.OS === "web") {
+    const blob = await (await fetch(photo.uri)).blob();
+    return new File([blob], photo.name, { type: photo.type });
+  }
+  // React Native's FormData takes a {uri, name, type} object where a Blob would go.
+  return { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob;
+}
+
+/** Upload shelf photos; the scan comes back queued and is read by the worker. */
+export async function createScan(photos: UploadPhoto[]): Promise<Scan> {
+  const form = new FormData();
+  for (const photo of photos) form.append("photos", await filePart(photo), photo.name);
+  const response = await request("/scans", { method: "POST", body: form });
+  return response.json();
+}
+
+export async function getScan(id: string): Promise<Scan> {
+  return (await request(`/scans/${id}`)).json();
+}
+
+export async function listScans(): Promise<ScanSummary[]> {
+  return (await request("/scans")).json();
+}
+
+// --- Audible -----------------------------------------------------------------------------------
+// The account is linked by signing in on Amazon's own page; the API registers Bookbinder as an
+// Audible device on the account and keeps the tokens. An import is a scan with source "audible".
+
+export type AudibleCountry = { code: string; name: string };
+
+export type AudibleAccount = {
+  country_code: string;
+  country: string;
+  customer_name: string | null;
+  linked_at: string;
+  last_import_at: string | null;
+};
+
+export type AudibleLinkStart = { state: string; login_url: string; expires_in: number };
+
+function json(body: unknown): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
+export async function listAudibleCountries(): Promise<AudibleCountry[]> {
+  return (await request("/audible/countries")).json();
+}
+
+export async function getAudibleAccount(): Promise<AudibleAccount | null> {
+  return (await request("/audible/account")).json();
+}
+
+export async function startAudibleLink(country_code: string): Promise<AudibleLinkStart> {
+  return (await request("/audible/link/start", json({ country_code }))).json();
+}
+
+/** `redirect_url` is the Amazon address the sign-in ended on (…/ap/maplanding?openid.oa2.authorization_code=…). */
+export async function completeAudibleLink(state: string, redirect_url: string): Promise<AudibleAccount> {
+  return (await request("/audible/link/complete", json({ state, redirect_url }))).json();
+}
+
+export async function disconnectAudible(): Promise<void> {
+  await request("/audible/account", { method: "DELETE" });
+}
+
+/** Queue an import of the linked library; follow it on /scan/[id] like any scan. */
+export async function importAudible(): Promise<Scan> {
+  return (await request("/audible/import", { method: "POST" })).json();
+}
+
+export async function cancelScan(id: string): Promise<Scan> {
+  return (await request(`/scans/${id}/cancel`, { method: "POST" })).json();
+}
+
+/** Throw a scan away: photos, found books and the record. Books already on the shelf stay. */
+export async function deleteScan(id: string): Promise<void> {
+  await request(`/scans/${id}`, { method: "DELETE" });
+}
+
+export type ItemPatch = {
+  title?: string;
+  authors?: string[];
+  /** Send `choose: true` with `selected_key` (or null for "none of these") to pick a candidate. */
+  choose?: boolean;
+  selected_key?: string | null;
+  removed?: boolean;
+};
+
+export async function updateScanItem(scanId: string, itemId: number, patch: ItemPatch): Promise<ScanItem> {
+  const response = await request(`/scans/${scanId}/items/${itemId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  return response.json();
+}
+
+export type ConfirmResult = { added: number; already_owned: number; custom: number; skipped: number };
+
+export async function confirmScan(scanId: string, options: { item_ids?: number[]; add_unmatched_as_custom?: boolean } = {}): Promise<ConfirmResult> {
+  const response = await request(`/scans/${scanId}/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(options),
+  });
+  return response.json();
+}
+
+export async function listLibrary(): Promise<LibraryItem[]> {
+  return (await request("/library")).json();
+}
+
+/** Remove every book from the shelf (demo convenience). Returns how many were removed. */
+export async function clearLibrary(): Promise<{ removed: number }> {
+  return (await request("/library", { method: "DELETE" })).json();
+}
+
+export async function lookupIsbn(isbn: string): Promise<Book[]> {
+  return (await request(`/books/isbn/${encodeURIComponent(isbn)}`)).json();
 }
