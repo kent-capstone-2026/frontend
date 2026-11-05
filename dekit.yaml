@@ -1,0 +1,4 @@
+tasks:
+  dev:
+    cmd: ["just", "dev"]
+    autostart: true
