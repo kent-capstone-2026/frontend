@@ -1,0 +1,7 @@
+defaults:
+  log: {dir: logs, mode: truncate}
+
+tasks:
+  dev:
+    cmd: ["just", "dev"]
+    autostart: true
