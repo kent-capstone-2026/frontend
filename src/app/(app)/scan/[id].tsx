@@ -264,7 +264,7 @@ export default function ScanDetailScreen() {
       <Screen center>
         <Card variant="brand" shape="leaf">
           <Text variant="eyebrow" color="onBrand">
-            Shelf scanned
+            {scan.source === "barcodes" ? "Barcodes scanned" : "Shelf scanned"}
           </Text>
           <Text variant="h2" color="onBrand">
             {result ? `${result.added + result.custom} ${result.added + result.custom === 1 ? "book" : "books"} added` : `${added} ${added === 1 ? "book" : "books"} on your shelf`}
@@ -387,7 +387,7 @@ export default function ScanDetailScreen() {
           {willAdd === 0 ? "Nothing to add yet" : `Add ${willAdd} ${willAdd === 1 ? "book" : "books"} to my library`}
         </Button>
         <Text variant="bodySm" color="muted" align="center" style={{ marginTop: 8 }}>
-          {scan.source === "audible" ? "Books already on your shelf are skipped." : "Books already on your shelf are skipped. Your photos are deleted afterwards."}
+          {scan.source === "photos" ? "Books already on your shelf are skipped. Your photos are deleted afterwards." : "Books already on your shelf are skipped."}
         </Text>
       </Card>
 

@@ -26,6 +26,7 @@ import {
   Select,
   Spinner,
   Switch,
+  Table,
   Tabs,
   Tag,
   Text,
@@ -59,6 +60,12 @@ export default function UiKitScreen() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [shelf, setShelf] = useState("r");
   const [answer, setAnswer] = useState<string | null>(null);
+
+  const tableData = [
+    { key: "1", title: "The Great Gatsby", author: "F. Scott Fitzgerald", isbn: "9780743273565" },
+    { key: "2", title: "To Kill a Mockingbird", author: "Harper Lee", isbn: "9780061120084" },
+    { key: "3", title: "1984", author: "George Orwell", isbn: "9780451524935" },
+  ];
 
   return (
     <Screen width="wide" contentStyle={{ gap: 36 }}>
@@ -308,6 +315,19 @@ export default function UiKitScreen() {
           </Row>
           <Card variant="brand" shape="leaf">
             <Spinner tone="onBrand" label="Scanning 14 spines…" />
+          </Card>
+        </Section>
+        
+        <Section title="Table" style={cell}>
+          <Card>
+            <Table
+              columns={[
+                { title: "Title", dataIndex: "title", key: "title" },
+                { title: "Author", dataIndex: "author", key: "author" },
+                { title: "ISBN", dataIndex: "isbn", key: "isbn" },
+              ]}
+              dataSource={tableData}
+            />
           </Card>
         </Section>
         </View>

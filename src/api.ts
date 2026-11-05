@@ -51,6 +51,16 @@ export async function saveBook(
   });
 }
 
+// --- Barcode scans --------------------------------------------------------------------------
+
+/** Upload photos of book barcodes; the scan comes back already `ready` for review. */
+export async function createBarcodeScan(photos: UploadPhoto[]): Promise<Scan> {
+  const form = new FormData();
+  for (const photo of photos) form.append("photos", await filePart(photo), photo.name);
+  const response = await request("/scans/barcode", { method: "POST", body: form });
+  return response.json();
+}
+
 // --- Shelf scans --------------------------------------------------------------------------
 
 export type ScanStatus = "queued" | "processing" | "ready" | "failed" | "cancelled" | "expired";
@@ -102,7 +112,7 @@ export type ScanMeter = {
 export type Scan = {
   id: string;
   status: ScanStatus;
-  /** "photos": a shelf read by the vision model; "audible": an imported Audible library */
+  /** "photos": a shelf read by the vision model; "audible": an imported Audible library; "barcodes": ISBN barcodes read from photos */
   source: ScanSource;
   photos: { width: number; height: number }[];
   error: string | null;
@@ -121,7 +131,7 @@ export type Scan = {
   items: ScanItem[];
 };
 
-export type ScanSource = "photos" | "audible";
+export type ScanSource = "photos" | "audible" | "barcodes";
 
 export type ScanSummary = {
   id: string;

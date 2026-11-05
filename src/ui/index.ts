@@ -42,6 +42,7 @@ export { AnswerOption, type AnswerOptionProps, type AnswerState } from './compon
 export { LeaderboardRow, formatPoints, type LeaderboardRowProps } from './components/game/LeaderboardRow';
 
 // Navigation
+export { Table, type TableColumn, type TableProps, type TableRowData } from './components/navigation/Table';
 export { Tabs, type TabItem, type TabsProps } from './components/navigation/Tabs';
 
 // Overlays
