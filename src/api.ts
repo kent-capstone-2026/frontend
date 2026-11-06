@@ -151,9 +151,13 @@ export type LibraryItem = {
   cover_url: string | null;
   open_library_key: string | null;
   custom: boolean;
-  reading_progress: string;
+  /** Imported from a digital library (Audible). */
+  digital: boolean;
+  reading_progress: ReadingProgress;
   added_at: string;
 };
+
+export type ReadingProgress = "not_started" | "just_started" | "halfway" | "almost_finished" | "done";
 
 /** A photo ready to upload: a local file URI on native, a blob/data URL on web. */
 export type UploadPhoto = { uri: string; name: string; type: string };
@@ -281,13 +285,58 @@ export async function lookupIsbn(isbn: string): Promise<Book[]> {
 }
 
 /** Add a book picked from a search. Adding one already on the shelf returns the existing entry. */
-export async function addToLibrary(query: string, openLibraryKey: string): Promise<LibraryItem> {
+// `query` is the search the book came from; leave it out for a book already imported, such as
+// one opened on its book page.
+export async function addToLibrary(
+  openLibraryKey: string,
+  options: { query?: string; readingProgress?: ReadingProgress } = {},
+): Promise<LibraryItem> {
   const response = await request("/library", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, open_library_key: openLibraryKey }),
+    body: JSON.stringify({
+      open_library_key: openLibraryKey,
+      query: options.query,
+      reading_progress: options.readingProgress,
+    }),
   });
   return response.json();
+}
+
+/** Move a book to another shelf. */
+export async function updateLibraryEntry(id: number, readingProgress: ReadingProgress): Promise<LibraryItem> {
+  const response = await request(`/library/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reading_progress: readingProgress }),
+  });
+  return response.json();
+}
+
+export type BuyLink = {
+  format: "hardcover" | "paperback" | "ebook" | "audio" | "library";
+  retailer: string;
+  note: string;
+  url: string;
+  indie: boolean;
+};
+
+export type BookPage = {
+  open_library_key: string;
+  book_name: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+  description: string | null;
+  subjects: string[];
+  /** The user's shelf entry for this book, if it is in their library. */
+  library_entry: LibraryItem | null;
+  buy_links: BuyLink[];
+};
+
+/** A book page by Open Library work id ("OL893414W", without "/works/"). */
+export async function getBookPage(workId: string): Promise<BookPage> {
+  return (await request(`/books/works/${encodeURIComponent(workId)}`)).json();
 }
 
 /** Add a book Open Library doesn't have, from a typed title and author. */

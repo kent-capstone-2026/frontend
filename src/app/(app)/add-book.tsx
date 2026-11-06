@@ -49,7 +49,7 @@ export default function AddBookScreen() {
     setAdding(book.open_library_key);
     setError(null);
     try {
-      await addToLibrary(query, book.open_library_key);
+      await addToLibrary(book.open_library_key, { query });
       setAdded((prev) => new Set(prev).add(book.open_library_key));
     } catch (e) {
       setError(errorMessage(e));

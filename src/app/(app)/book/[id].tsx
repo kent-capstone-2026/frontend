@@ -1,0 +1,240 @@
+/**
+ * One book: cover, author, description, which shelf it's on, and where to get it. Buy links go
+ * to retailer searches; Amazon ones carry the affiliate tag the API is configured with.
+ *
+ * Design: design-system/ui_kits/app/BookScreen.jsx
+ */
+import { useLocalSearchParams, useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useCallback, useEffect, useState } from "react";
+import { View } from "react-native";
+
+import { addToLibrary, getBookPage, removeFromLibrary, updateLibraryEntry, type BookPage, type BuyLink } from "@/api";
+import { progressFor, SHELF_LABEL, shelfOf, type Shelf } from "@/library/shelves";
+import { Badge, BookCover, Button, Card, Icon, IconButton, Screen, Spinner, Tabs, Tag, Text, toneOf, useTheme, type IconName } from "@/ui";
+
+const FORMATS: { value: BuyLink["format"]; label: string; icon: IconName }[] = [
+  { value: "paperback", label: "Print", icon: "book-open" },
+  { value: "ebook", label: "Ebook", icon: "tablet" },
+  { value: "audio", label: "Audio", icon: "headphones" },
+];
+
+const RETAILER_ICON: Record<string, IconName> = {
+  "Bookshop.org": "store",
+  Amazon: "package",
+  "Barnes & Noble": "map-pin",
+  ThriftBooks: "recycle",
+  Kindle: "tablet-smartphone",
+  Kobo: "tablet",
+  "Libro.fm": "headphones",
+  Audible: "headphones",
+};
+
+function errorMessage(e: unknown) {
+  return e instanceof Error ? e.message : "Something went wrong";
+}
+
+export default function BookScreen() {
+  const t = useTheme();
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [book, setBook] = useState<BookPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [format, setFormat] = useState<BuyLink["format"]>("paperback");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      setBook(await getBookPage(id));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/library"));
+
+  if (!book) {
+    return (
+      <Screen>
+        <IconButton icon="arrow-left" label="Back" size="sm" onPress={back} />
+        {error ? (
+          <Card variant="outline" style={{ marginTop: 20 }}>
+            <Text color={t.colors.danger}>{error}</Text>
+            <Button variant="ghost" size="sm" onPress={load} style={{ marginTop: 8 }}>
+              Try again
+            </Button>
+          </Card>
+        ) : (
+          <Spinner label="Loading the book" style={{ alignSelf: "center", marginTop: 60 }} />
+        )}
+      </Screen>
+    );
+  }
+
+  const entry = book.library_entry;
+  const author = book.authors.join(", ");
+  const offers = book.buy_links.filter((link) => link.format === format);
+  const borrow = book.buy_links.find((link) => link.format === "library");
+  const setEntry = (next: BookPage["library_entry"]) => setBook({ ...book, library_entry: next });
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
+        <IconButton icon="arrow-left" label="Back" size="sm" onPress={back} />
+      </View>
+
+      <View style={{ alignItems: "center", gap: 6 }}>
+        <BookCover width={150} title={book.book_name} author={author} src={book.cover_url ?? undefined} tone={toneOf(book.book_name)} />
+        <Text variant="h1" align="center" style={{ marginTop: 16, fontSize: 28, lineHeight: 32 }}>
+          {book.book_name}
+        </Text>
+        <Text color="muted" align="center">
+          {author || "Unknown author"}
+        </Text>
+        {book.first_publish_year ? (
+          <Text variant="numeral" color="muted" style={{ fontSize: 13, marginTop: 2 }}>
+            First published {book.first_publish_year}
+          </Text>
+        ) : null}
+      </View>
+
+      {entry ? (
+        <View style={{ flexDirection: "row", gap: 8, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
+          {shelfOf(entry.reading_progress) !== "want" ? (
+            <Badge tone="moss" variant="solid" icon="check">
+              {SHELF_LABEL[shelfOf(entry.reading_progress)]}
+            </Badge>
+          ) : null}
+          <Badge tone="neutral" icon="library">
+            In your library
+          </Badge>
+        </View>
+      ) : null}
+
+      {book.description ? (
+        <Text style={{ marginTop: 20, fontSize: 15 }} numberOfLines={12}>
+          {book.description}
+        </Text>
+      ) : null}
+
+      {book.subjects.length > 0 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
+          {book.subjects.map((subject) => (
+            <Tag key={subject}>{subject}</Tag>
+          ))}
+        </View>
+      ) : null}
+
+      <Card variant="default" padding={16} style={{ marginTop: 26, gap: 14 }}>
+        <View style={{ gap: 4 }}>
+          <Text variant="label">Your shelf</Text>
+          {entry ? (
+            <Tabs
+              fullWidth
+              items={(["want", "reading", "finished"] as Shelf[]).map((s) => ({ value: s, label: SHELF_LABEL[s] }))}
+              value={shelfOf(entry.reading_progress)}
+              onChange={(s) => run(async () => setEntry(await updateLibraryEntry(entry.id, progressFor(s as Shelf, entry.reading_progress))))}
+              style={{ marginTop: 6 }}
+            />
+          ) : (
+            <Text variant="bodySm" color="muted">
+              Not in your library yet.
+            </Text>
+          )}
+        </View>
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          {entry ? (
+            <Button variant="ghost" size="sm" icon="trash" disabled={busy} onPress={() => run(async () => { await removeFromLibrary(entry.id); setEntry(null); })}>
+              Remove from library
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" icon="bookmark-plus" loading={busy} onPress={() => run(async () => setEntry(await addToLibrary(book.open_library_key)))}>
+                Want to read
+              </Button>
+              <Button size="sm" variant="outline" icon="check" disabled={busy} onPress={() => run(async () => setEntry(await addToLibrary(book.open_library_key, { readingProgress: "done" })))}>
+                I've read it
+              </Button>
+            </>
+          )}
+        </View>
+        {error ? <Text color={t.colors.danger}>{error}</Text> : null}
+      </Card>
+
+      <Card variant="default" shape="leaf" padding={16} style={{ marginTop: 12, gap: 14 }}>
+        <Text variant="h2" style={{ fontSize: 22, lineHeight: 26 }}>
+          Get this book
+        </Text>
+        <Tabs fullWidth items={FORMATS.map(({ value, label }) => ({ value, label }))} value={format} onChange={(v) => setFormat(v as BuyLink["format"])} />
+        <View style={{ gap: 8 }}>
+          {offers.map((offer) => (
+            <View
+              key={offer.retailer}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 10,
+                padding: 10,
+                paddingLeft: 12,
+                borderRadius: t.radius.md,
+                backgroundColor: offer.indie ? t.palette.moss[50] : t.colors.surface.sunken,
+                boxShadow: offer.indie ? `inset 0 0 0 1.5px ${t.palette.moss[200]}` : undefined,
+              }}
+            >
+              <View style={[{ width: 36, height: 36, alignItems: "center", justifyContent: "center", backgroundColor: t.colors.surface.card }, t.cornerRadius.leafSm]}>
+                <Icon name={RETAILER_ICON[offer.retailer] ?? "shopping-bag"} size={18} color={t.palette.bark[800]} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <Text variant="label">{offer.retailer}</Text>
+                  {offer.indie ? <Badge tone="ochre">Indie pick</Badge> : null}
+                </View>
+                <Text variant="bodySm" color="muted" numberOfLines={1} style={{ fontSize: 12 }}>
+                  {offer.note}
+                </Text>
+              </View>
+              <Button size="sm" variant={offer.indie ? "primary" : "outline"} iconRight="external-link" accessibilityLabel={`Find on ${offer.retailer}`} onPress={() => WebBrowser.openBrowserAsync(offer.url)}>
+                Find
+              </Button>
+            </View>
+          ))}
+        </View>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+          <Icon name="info" size={14} color={t.colors.text.muted} style={{ marginTop: 2 }} />
+          <Text variant="bodySm" color="muted" style={{ flex: 1, fontSize: 12 }}>
+            Bettereads may earn a small commission when you buy through these links, at no extra cost to you. Prices are set by each retailer.
+          </Text>
+        </View>
+      </Card>
+
+      {borrow ? (
+        <Card variant="sunken" padding={14} onPress={() => WebBrowser.openBrowserAsync(borrow.url)} accessibilityLabel="Find it at a library" style={{ marginTop: 12 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Icon name="landmark" size={20} color={t.palette.bark[700]} />
+            <Text variant="bodySm" color="muted" style={{ flex: 1 }}>
+              <Text variant="label">Borrow it free</Text> from a library near you
+            </Text>
+            <Icon name="chevron-right" size={18} color={t.palette.bark[300]} />
+          </View>
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}
