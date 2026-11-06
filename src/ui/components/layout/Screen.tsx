@@ -9,7 +9,7 @@
  *
  * Intentional addition: React Native has no page element; this is where responsive rules live.
  */
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBreakpoint } from '../../hooks/useBreakpoint';
@@ -28,9 +28,11 @@ export interface ScreenProps {
   style?: StyleProp<ViewStyle>;
   /** Style of the content column */
   contentStyle?: StyleProp<ViewStyle>;
+  /** The ScrollView (with `scroll`), for screens that scroll to a section */
+  scrollRef?: Ref<ScrollView>;
 }
 
-export function Screen({ children, width = 'content', scroll = true, center, keyboard, grain = true, style, contentStyle }: ScreenProps) {
+export function Screen({ children, width = 'content', scroll = true, center, keyboard, grain = true, style, contentStyle, scrollRef }: ScreenProps) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { gutter } = useBreakpoint();
@@ -48,7 +50,7 @@ export function Screen({ children, width = 'content', scroll = true, center, key
   const column = <View style={[{ width: '100%', maxWidth }, contentStyle]}>{children}</View>;
 
   let body = scroll ? (
-    <ScrollView contentContainerStyle={frame} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} contentContainerStyle={frame} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {column}
     </ScrollView>
   ) : (

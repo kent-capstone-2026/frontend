@@ -16,7 +16,10 @@ export function shelfOf(progress: ReadingProgress): Shelf {
 }
 
 /** The progress to store when a book moves to `shelf`, keeping a finer reading step if it has one. */
-export function progressFor(shelf: Shelf, current?: ReadingProgress): ReadingProgress {
+export function progressFor(
+  shelf: Shelf,
+  current?: ReadingProgress,
+): ReadingProgress {
   if (shelf === "want") return "not_started";
   if (shelf === "finished") return "done";
   return current && shelfOf(current) === "reading" ? current : "just_started";
@@ -43,6 +46,8 @@ export function percentRead(progress: ReadingProgress): number {
 }
 
 /** "/works/OL893414W" → "OL893414W", the id in a book page URL. */
-export function workId(item: Pick<LibraryItem, "open_library_key">): string | null {
+export function workId(
+  item: Pick<LibraryItem, "open_library_key">,
+): string | null {
   return item.open_library_key?.replace(/^\/works\//, "") ?? null;
 }
