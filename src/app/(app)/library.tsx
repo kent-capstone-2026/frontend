@@ -189,7 +189,8 @@ function CustomBookDialog({
         fullWidth
         items={(["want", "reading", "finished"] as Shelf[]).map((s) => ({
           value: s,
-          label: SHELF_LABEL[s],
+          // "Want to read" doesn't fit three across in a dialog.
+          label: s === "want" ? "To read" : SHELF_LABEL[s],
         }))}
         value={shelfOf(book.reading_progress)}
         onChange={(s) =>
