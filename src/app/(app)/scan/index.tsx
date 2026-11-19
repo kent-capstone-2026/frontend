@@ -71,6 +71,7 @@ export default function ScanScreen() {
 
   return (
     <Screen keyboard>
+      <Text variant="h1" style={{ marginBottom: 20 }}>Add a book to your library</Text>
       <View style={{ marginBottom: 16 }}>
         <Tabs
           variant="underline"
@@ -88,7 +89,7 @@ export default function ScanScreen() {
         <IconButton icon="arrow-left" label="Back" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace("/library"))} />
         <View style={{ flex: 1 }}>
           <Text variant="eyebrow">Add books</Text>
-          <Text variant="h1">{manual ? "Add a book" : barcodes ? "Scan barcodes" : "Scan a shelf"}</Text>
+          <Text variant="h2">{manual ? "Add a book" : barcodes ? "Scan barcodes" : "Scan a shelf"}</Text>
         </View>
       </View>
 

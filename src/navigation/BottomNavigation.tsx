@@ -11,7 +11,7 @@ export function BottomNavigation({
   onCommunity,
   onGames,
 }: {
-  active: "library" | "community" | "scan";
+  active: "home" | "library" | "community" | "scan";
   onHome: () => void;
   onLibrary: () => void;
   onScan: () => void;
@@ -23,8 +23,8 @@ export function BottomNavigation({
   const inactive = t.palette.bark[400];
   const activeColor = t.palette.moss[700];
   const items = [
-    { label: "Home", icon: "house", onPress: onHome },
-    { label: "Library", icon: "library", onPress: onLibrary },
+    { label: "Home", active: active === "home", icon: "house", onPress: onHome },
+    { label: "Library", active: active === "library", icon: "library", onPress: onLibrary },
   ];
 
   return (
@@ -43,9 +43,9 @@ export function BottomNavigation({
       }}
     >
       {items.map((item) => (
-        <Pressable key={item.label} accessibilityRole="button" accessibilityState={{ selected: item.label === "Library" && active === "library" }} onPress={item.onPress} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
-          <Icon name={item.icon} size={23} color={item.label === "Library" && active === "library" ? activeColor : inactive} />
-          <Text variant="bodySm" color={item.label === "Library" && active === "library" ? "link" : "subtle"} style={{ fontSize: 11 }}>{item.label}</Text>
+        <Pressable key={item.label} accessibilityRole="button" accessibilityState={{ selected: item.active }} onPress={item.onPress} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
+          <Icon name={item.icon} size={23} color={item.active ? activeColor : inactive} />
+          <Text variant="bodySm" color={item.active ? "link" : "subtle"} style={{ fontSize: 11 }}>{item.label}</Text>
         </Pressable>
       ))}
       <Pressable accessibilityRole="button" accessibilityLabel="Scan books" accessibilityState={{ selected: active === "scan" }} onPress={onScan} style={{ flex: 1, alignItems: "center" }}>
