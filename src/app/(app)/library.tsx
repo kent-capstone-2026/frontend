@@ -17,6 +17,7 @@ import {
   type LibraryItem,
   type ScanSummary,
 } from "@/api";
+import { useCachedState } from "@/useCachedState";
 import { useAuth } from "@/auth/AuthContext";
 import {
   percentRead,
@@ -213,7 +214,7 @@ export default function LibraryScreen() {
   const t = useTheme();
   const router = useRouter();
   const { signOut } = useAuth();
-  const [items, setItems] = useState<LibraryItem[] | null>(null);
+  const [items, setItems] = useCachedState<LibraryItem[] | null>("/library", null);
   const [openScans, setOpenScans] = useState<ScanSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("all");
@@ -225,8 +226,7 @@ export default function LibraryScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [library, scans] = await Promise.all([listLibrary(), listScans()]);
-      setItems(library);
+      const [, scans] = await Promise.all([listLibrary(), listScans()]);
       // Scans still running or waiting for review, so the user can pick them back up.
       setOpenScans(
         scans.filter(

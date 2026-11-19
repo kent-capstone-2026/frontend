@@ -1,7 +1,13 @@
 import { Platform } from "react-native";
 import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
 
+import { invalidateCache, readCached } from "@/cache";
+
 export { API_URL };
+
+function read<T>(path: string, maxAge?: number): Promise<T> {
+  return readCached(path, async () => (await request(path)).json() as Promise<T>, maxAge);
+}
 
 export type Book = {
   open_library_key: string;
@@ -29,14 +35,12 @@ async function request(path: string, init?: RequestInit, retry = true): Promise<
     const detail = await response.json().then((j) => j.detail).catch(() => null);
     throw new Error(typeof detail === "string" ? detail : `Request failed (${response.status})`);
   }
+  if (init?.method && init.method !== "GET") invalidateCache();
   return response;
 }
 
 export async function searchBooks(title: string): Promise<Book[]> {
-  const response = await request(
-    `/books/search?title=${encodeURIComponent(title)}`,
-  );
-  return response.json();
+  return read(`/books/search?title=${encodeURIComponent(title)}`);
 }
 
 // `query` is the search the book came from; the backend only saves books it returned.
@@ -180,11 +184,11 @@ export async function createScan(photos: UploadPhoto[]): Promise<Scan> {
 }
 
 export async function getScan(id: string): Promise<Scan> {
-  return (await request(`/scans/${id}`)).json();
+  return read(`/scans/${id}`, 0);
 }
 
 export async function listScans(): Promise<ScanSummary[]> {
-  return (await request("/scans")).json();
+  return read("/scans", 0);
 }
 
 // --- Audible -----------------------------------------------------------------------------------
@@ -208,11 +212,11 @@ function json(body: unknown): RequestInit {
 }
 
 export async function listAudibleCountries(): Promise<AudibleCountry[]> {
-  return (await request("/audible/countries")).json();
+  return read("/audible/countries");
 }
 
 export async function getAudibleAccount(): Promise<AudibleAccount | null> {
-  return (await request("/audible/account")).json();
+  return read("/audible/account");
 }
 
 export async function startAudibleLink(country_code: string): Promise<AudibleLinkStart> {
@@ -272,7 +276,7 @@ export async function confirmScan(scanId: string, options: { item_ids?: number[]
 }
 
 export async function listLibrary(): Promise<LibraryItem[]> {
-  return (await request("/library")).json();
+  return read("/library");
 }
 
 /** Remove every book from the shelf (demo convenience). Returns how many were removed. */
@@ -281,7 +285,7 @@ export async function clearLibrary(): Promise<{ removed: number }> {
 }
 
 export async function lookupIsbn(isbn: string): Promise<Book[]> {
-  return (await request(`/books/isbn/${encodeURIComponent(isbn)}`)).json();
+  return read(`/books/isbn/${encodeURIComponent(isbn)}`);
 }
 
 /** Add a book picked from a search. Adding one already on the shelf returns the existing entry. */
@@ -336,7 +340,7 @@ export type BookPage = {
 
 /** A book page by Open Library work id ("OL893414W", without "/works/"). */
 export async function getBookPage(workId: string): Promise<BookPage> {
-  return (await request(`/books/works/${encodeURIComponent(workId)}`)).json();
+  return read(`/books/works/${encodeURIComponent(workId)}`);
 }
 
 /** Add a book Open Library doesn't have, from a typed title and author. */

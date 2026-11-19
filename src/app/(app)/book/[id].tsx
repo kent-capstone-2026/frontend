@@ -4,12 +4,13 @@
  *
  * Design: design-system/ui_kits/app/BookScreen.jsx
  */
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useCachedState } from "@/useCachedState";
 import {
   addToLibrary,
   getBookPage,
@@ -66,10 +67,12 @@ export default function BookScreen() {
   const t = useTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [book, setBook] = useState<BookPage | null>(null);
+  const [book, setBook] = useCachedState<BookPage | null>(`/books/works/${encodeURIComponent(id)}`, null);
   const [error, setError] = useState<string | null>(null);
   const [format, setFormat] = useState<BuyLink["format"]>("paperback");
   const [busy, setBusy] = useState(false);
+  const sharing = useRef(false);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
   const [buyY, setBuyY] = useState(0);
   const insets = useSafeAreaInsets();
@@ -77,15 +80,15 @@ export default function BookScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setBook(await getBookPage(id));
+      await getBookPage(id);
     } catch (e) {
       setError(errorMessage(e));
     }
   }, [id]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useFocusEffect(useCallback(() => {
+    void load();
+  }, [load]));
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -134,10 +137,28 @@ export default function BookScreen() {
   const borrow = book.buy_links.find((link) => link.format === "library");
   const setEntry = (next: BookPage["library_entry"]) =>
     setBook({ ...book, library_entry: next });
-  const share = () =>
-    Share.share({
-      message: author ? `${book.book_name} by ${author}` : book.book_name,
-    });
+  const share = async () => {
+    if (sharing.current) return;
+    sharing.current = true;
+    setShareMessage(null);
+    const url = `https://openlibrary.org${book.open_library_key}`;
+    try {
+      if (Platform.OS === "web") {
+        await navigator.clipboard.writeText(url);
+        setShareMessage("Book link copied.");
+      } else {
+        await Share.share({
+          message: `${author ? `${book.book_name} by ${author}` : book.book_name}\n${url}`,
+        });
+      }
+    } catch (e) {
+      if (!(e instanceof Error && e.name === "AbortError")) {
+        setShareMessage(Platform.OS === "web" ? `Could not copy the link. ${url}` : errorMessage(e));
+      }
+    } finally {
+      sharing.current = false;
+    }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.colors.surface.page }}>
@@ -150,9 +171,14 @@ export default function BookScreen() {
           }}
         >
           <IconButton icon="arrow-left" label="Back" size="sm" onPress={back} />
-          <IconButton icon="share-2" label="Share" size="sm" onPress={share} />
+          <IconButton icon="share-2" label={Platform.OS === "web" ? "Copy book link" : "Share"} size="sm" onPress={share} />
         </View>
 
+        {shareMessage ? (
+          <Text accessibilityLiveRegion="polite" align="center" style={{ marginBottom: 12 }}>
+            {shareMessage}
+          </Text>
+        ) : null}
         <View style={{ alignItems: "center", gap: 6 }}>
           <BookCover
             width={150}

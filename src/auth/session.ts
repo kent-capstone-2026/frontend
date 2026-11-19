@@ -3,6 +3,7 @@
  * token. `request()` in src/api.ts asks this module for the bearer token and calls
  * `refreshSession()` when the API answers 401.
  */
+import { clearCache } from "@/cache";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
 
@@ -40,6 +41,7 @@ export type EmailChallenge = {
   delivery: "email" | "log";
 };
 
+let userId: number | null = null;
 let accessToken: string | null = null;
 let refreshing: Promise<User | null> | null = null;
 const signedOutListeners = new Set<() => void>();
@@ -59,12 +61,16 @@ export function deviceLabel(): string {
 }
 
 async function adopt(tokens: TokenResponse): Promise<User> {
+  if (userId !== tokens.user.id) clearCache();
+  userId = tokens.user.id;
   accessToken = tokens.access_token;
   await saveRefreshToken(tokens.refresh_token);
   return tokens.user;
 }
 
 async function forget(): Promise<void> {
+  userId = null;
+  clearCache();
   accessToken = null;
   await clearRefreshToken();
   signedOutListeners.forEach((listener) => listener());
