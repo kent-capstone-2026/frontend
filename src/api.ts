@@ -55,6 +55,85 @@ export async function saveBook(
   });
 }
 
+// --- Community -------------------------------------------------------------------------------
+
+export type CommunityPerson = {
+  id: number;
+  name: string;
+  username: string;
+  avatar_tone: "moss" | "clay" | "ochre" | "slate" | "berry";
+  photo: string | null;
+};
+
+export type CommunityReader = CommunityPerson & {
+  following: boolean;
+  friendship: "none" | "sent" | "received" | "friends";
+};
+
+export type CommunityPost = {
+  id: number;
+  author: CommunityPerson;
+  text: string;
+  kind: "text" | "passage";
+  created_at: string;
+  likes: number;
+  comments: number;
+  liked: boolean;
+};
+
+export type CommunityComment = {
+  id: number;
+  author: CommunityPerson;
+  text: string;
+  created_at: string;
+};
+
+export type CommunityGroup = { id: number; name: string; members: number; joined: boolean };
+
+export async function communityPosts(): Promise<CommunityPost[]> {
+  return (await request("/community/posts")).json();
+}
+
+export async function createCommunityPost(text: string, kind: "text" | "passage"): Promise<void> {
+  await request("/community/posts", json({ text, kind }));
+}
+
+export async function setCommunityLike(id: number, liked: boolean): Promise<void> {
+  await request(`/community/posts/${id}/like`, { method: liked ? "PUT" : "DELETE" });
+}
+
+export async function communityComments(id: number): Promise<CommunityComment[]> {
+  return (await request(`/community/posts/${id}/comments`)).json();
+}
+
+export async function createCommunityComment(id: number, text: string): Promise<void> {
+  await request(`/community/posts/${id}/comments`, json({ text }));
+}
+
+export async function communityReaders(): Promise<CommunityReader[]> {
+  return (await request("/community/readers")).json();
+}
+
+export async function setCommunityFollow(id: number, following: boolean): Promise<void> {
+  await request(`/community/following/${id}`, { method: following ? "PUT" : "DELETE" });
+}
+
+export async function communityFriend(id: number, method: "POST" | "PUT" | "DELETE"): Promise<void> {
+  await request(`/community/friends/${id}`, { method });
+}
+
+export async function communityGroups(): Promise<CommunityGroup[]> {
+  return (await request("/community/groups")).json();
+}
+
+export async function createCommunityGroup(name: string): Promise<void> {
+  await request("/community/groups", json({ name }));
+}
+
+export async function setCommunityMembership(id: number, joined: boolean): Promise<void> {
+  await request(`/community/groups/${id}/membership`, { method: joined ? "PUT" : "DELETE" });
+}
+
 // --- Barcode scans --------------------------------------------------------------------------
 
 /** Upload photos of book barcodes; the scan comes back already `ready` for review. */
