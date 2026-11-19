@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { BookLink } from "@/library/BookLink";
 import { useProfile } from "@/profile/ProfileContext";
 import { Avatar, Badge, BookCover, Button, Card, Dialog, Icon, IconButton, ProgressBar, Screen, Tag, Text, useBreakpoint, useTheme } from "@/ui";
 
@@ -37,7 +38,8 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <Card padding={10} onPress={() => router.navigate("/library")} accessibilityLabel="Continue reading The Overstory" style={{ marginBottom: 26 }}>
+      <BookLink isbn="9780393635522" title="The Overstory">
+      <Card padding={10} style={{ marginBottom: 26 }}>
         <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
           <BookCover title="The Overstory" author="Richard Powers" isbn="9780393635522" width={44} />
           <View style={{ flex: 1, gap: 6 }}>
@@ -50,6 +52,7 @@ export default function HomeScreen() {
           <Icon name="chevron-right" size={18} color={t.palette.bark[400]} />
         </View>
       </Card>
+      </BookLink>
 
       <Text variant="eyebrow">Picked for you · today</Text>
       <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 12 }}>Your next read</Text>
@@ -64,7 +67,9 @@ export default function HomeScreen() {
       {pick ? (
         <Card variant="brand" shape="leaf" padding={isPhone ? 18 : 24}>
           <View style={{ flexDirection: "row", gap: 16 }}>
-            <BookCover title={pick.title} author={pick.author} isbn={pick.isbn} width={isPhone ? 112 : 160} />
+            <BookLink isbn={pick.isbn} title={pick.title}>
+              <BookCover title={pick.title} author={pick.author} isbn={pick.isbn} width={isPhone ? 112 : 160} />
+            </BookLink>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <Badge tone="ochre" variant="solid" icon="sparkles">{`${pick.match}% match`}</Badge>
               <Text variant="h2" color={onBrand} style={{ fontSize: isPhone ? 25 : 32, lineHeight: isPhone ? 28 : 36, marginTop: 4 }}>{pick.title}</Text>

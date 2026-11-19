@@ -1,17 +1,33 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
 
+import { listLibrary, type LibraryItem } from "@/api";
+import { useCachedState } from "@/useCachedState";
+import { workId } from "@/library/shelves";
+import { FavouritesCarousel } from "@/profile/FavouritesCarousel";
+import { TutorialHint } from "@/tutorial/TutorialHint";
+import { useTutorialHint } from "@/tutorial/useTutorialHint";
 import { ProfileCard } from "@/profile/ProfileCard";
-import { favouriteBooks, useProfile } from "@/profile/ProfileContext";
-import { BookCover, Button, Card, Checkbox, Dialog, IconButton, ProgressBar, Screen, Text } from "@/ui";
+import { useProfile } from "@/profile/ProfileContext";
+import { BookCover, Button, IconButton, Screen, Spinner, Text, useBreakpoint } from "@/ui";
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { profile, setProfile } = useProfile();
+  const { width, gutter } = useBreakpoint();
+  const [columnWidth, setColumnWidth] = useState(0);
+  const { profile, loading, error: profileError, reload } = useProfile();
   const [coverWidth, setCoverWidth] = useState(88);
-  const [choosing, setChoosing] = useState(false);
-  const [pinned, setPinned] = useState(profile.pinned);
+  const [items] = useCachedState<LibraryItem[] | null>("/library", null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { listLibrary().catch((e: Error) => setError(e.message)); }, []);
+  const pinned = (items ?? []).filter((book) => book.favourite);
+
+  const rowWidth = Math.max(columnWidth, Math.min(width - gutter * 2, 1120, pinned.length * (coverWidth + 12) + 12));
+
+  const swipeHint = useTutorialHint("pinned-favourites-swipe", columnWidth > 0 && pinned.length * (coverWidth + 12) - 12 > rowWidth - 24 + 1);
+
+  if (loading) return <Screen>{profileError ? <><Text color="danger">{profileError}</Text><Button onPress={reload}>Try again</Button></> : <Spinner label="Loading your profile" />}</Screen>;
 
   return (
     <Screen>
@@ -20,30 +36,38 @@ export default function ProfileScreen() {
         <Text variant="label" style={{ flex: 1, textAlign: "center" }}>Profile</Text>
         <Button variant="ghost" size="sm" onPress={() => router.push("/profile/edit")}>Edit</Button>
       </View>
-      <ProfileCard profile={profile} />
+      <ProfileCard profile={profile} books={items ?? undefined} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginBottom: 12 }}>
-        <Text variant="h2">Pinned favourites</Text>
-        <Button variant="ghost" size="sm" onPress={() => { setPinned(profile.pinned); setChoosing(true); }}>Change</Button>
-      </View>
-      <View onLayout={(event) => setCoverWidth(Math.floor((event.nativeEvent.layout.width - 24) / 3))} style={{ flexDirection: "row", gap: 12 }}>
-        {profile.pinned.map((isbn) => favouriteBooks.find((book) => book.isbn === isbn)).map((book) => book ? (
-          <View key={book.isbn} style={{ flex: 1, minWidth: 0 }}>
-              <BookCover isbn={book.isbn} title={book.title} author={book.author} width={coverWidth} />
-            <Text variant="label" numberOfLines={2} style={{ marginTop: 8 }}>{book.title}</Text>
-            <Text variant="bodySm" color="muted" numberOfLines={1}>{book.author}</Text>
-          </View>
-        ) : null)}
-      </View>
-      <Card padding={16} style={{ marginTop: 26 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
-          <Text variant="bodySm">2026 reading goal · 18 of 30</Text>
-          <Text variant="numeral" style={{ fontSize: 12 }}>60%</Text>
+        <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, flexWrap: "wrap", flex: 1 }}>
+          <Text variant="h2">Pinned favourites</Text>
+          <Text variant="bodySm" color="muted">{pinned.length} {pinned.length === 1 ? "book" : "books"}</Text>
         </View>
-        <ProgressBar value={60} size="sm" />
-      </Card>
-      <Dialog open={choosing} title="Pinned favourites" description="Choose up to three books." onClose={() => setChoosing(false)} actions={<Button onPress={() => { setProfile({ ...profile, pinned }); setChoosing(false); }}>Save</Button>}>
-        {favouriteBooks.map((book) => <Checkbox key={book.isbn} label={book.title} checked={pinned.includes(book.isbn)} onChange={(checked) => setPinned((current) => checked ? current.length < 3 ? [...current, book.isbn] : current : current.filter((isbn) => isbn !== book.isbn))} />)}
-      </Dialog>
+        <Button variant="ghost" size="sm" onPress={() => router.push("/library?tab=favourites")}>Change</Button>
+      </View>
+      <View onLayout={(event) => {
+        setColumnWidth(event.nativeEvent.layout.width);
+        setCoverWidth(Math.floor((event.nativeEvent.layout.width - 48) / 3));
+      }}>
+        <View style={{ width: rowWidth || "100%", alignSelf: "center", paddingHorizontal: 12 }}>
+        <FavouritesCarousel itemWidth={coverWidth} onScroll={swipeHint.visible ? swipeHint.complete : undefined}>
+        {pinned.map((book) => (
+          <View key={book.id} style={{ width: coverWidth, flexShrink: 0 }}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`Open ${book.book_name}`} onPress={() => {
+              const id = workId(book);
+              router.push(id ? `/book/${id}` : "/library?tab=favourites");
+            }}>
+              <BookCover src={book.cover_url ?? undefined} title={book.book_name} author={book.authors.join(", ")} width={coverWidth} />
+            </Pressable>
+            <Text variant="label" numberOfLines={2} style={{ marginTop: 8 }}>{book.book_name}</Text>
+            <Text variant="bodySm" color="muted" numberOfLines={1}>{book.authors.join(", ")}</Text>
+          </View>
+        ))}
+        </FavouritesCarousel>
+        {swipeHint.visible ? <TutorialHint text="Swipe" /> : null}
+        </View>
+        {pinned.length === 0 ? <Text color="muted">Choose your favourite books to pin them here.</Text> : null}
+      </View>
+      {error ? <Text color="danger">{error}</Text> : null}
     </Screen>
   );
 }

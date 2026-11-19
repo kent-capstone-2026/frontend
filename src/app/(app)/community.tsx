@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 
+import { BookLink } from "@/library/BookLink";
+import { useProfile } from "@/profile/ProfileContext";
 import { Avatar, BookCover, Button, Card, Icon, IconButton, Screen, Tabs, Text, useTheme } from "@/ui";
 
 type CommunitySection = "feed" | "groups" | "following" | "friends";
 type ComposerKind = "text" | "photo" | "book" | "passage" | "poll";
 
 type FeedPost = {
+  own?: boolean;
   id: string;
   name: string;
   time: string;
@@ -116,6 +119,7 @@ const composerPrompts: Record<ComposerKind, string> = {
 };
 
 export default function CommunityScreen() {
+  const { profile } = useProfile();
   const t = useTheme();
   const [section, setSection] = useState<CommunitySection>("feed");
   const [posts, setPosts] = useState(initialPosts);
@@ -150,7 +154,8 @@ export default function CommunityScreen() {
     setPosts((current) => [
       {
         id: `post-${Date.now()}`,
-        name: "Sam Reyes",
+        name: profile.name,
+        own: true,
         time: "now",
         action: composer === "passage" ? "shared a passage" : "posted",
         text: content,
@@ -376,7 +381,7 @@ export default function CommunityScreen() {
                         <View style={{ width: `${friend.progress}%`, height: "100%", backgroundColor: t.palette.moss[500] }} />
                       </View>
                     </View>
-                    <BookCover title={friend.title} author={friend.name} isbn={friend.isbn} tone={friend.tone} width={34} />
+                    <BookLink isbn={friend.isbn} title={friend.title}><BookCover title={friend.title} author={friend.name} isbn={friend.isbn} tone={friend.tone} width={34} /></BookLink>
                   </View>
                 </Card>
               ))}
@@ -431,6 +436,7 @@ export default function CommunityScreen() {
 }
 
 function ComposerCard({ onOpen }: { onOpen: (kind: ComposerKind) => void }) {
+  const { profile } = useProfile();
   const t = useTheme();
   const shortcuts: Array<{ kind: ComposerKind; label: string; icon: string; color: string }> = [
     { kind: "photo", label: "Photo", icon: "image", color: t.palette.slate[500] },
@@ -447,7 +453,7 @@ function ComposerCard({ onOpen }: { onOpen: (kind: ComposerKind) => void }) {
         onPress={() => onOpen("text")}
         style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
       >
-        <Avatar name="Sam Reyes" size={36} />
+        <Avatar name={profile.name} src={profile.photo} tone={profile.avatarTone} size={36} />
         <View style={{ flex: 1, height: 40, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.colors.surface.sunken }}>
           <Text variant="bodySm" color="muted">What’s on your mind?</Text>
         </View>
@@ -485,13 +491,15 @@ function FeedCard({
   onSave: () => void;
 }) {
   const t = useTheme();
+  const { profile } = useProfile();
+  const name = post.own ? profile.name : post.name;
   return (
     <Card padding={16}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Avatar name={post.name} size={36} shape={post.bookstore ? "leaf" : "circle"} tone={post.bookstore ? "moss" : undefined} />
+        <Avatar name={name} src={post.own ? profile.photo : undefined} size={36} shape={post.bookstore ? "leaf" : "circle"} tone={post.own ? profile.avatarTone : post.bookstore ? "moss" : undefined} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="bodySm" numberOfLines={1}>
-            <Text variant="label">{post.bookstore ? "Fern & Folio Books" : post.name.split(" ")[0]}</Text>
+            <Text variant="label">{post.bookstore ? "Fern & Folio Books" : name.split(" ")[0]}</Text>
             <Text variant="bodySm" color="muted"> {post.action}</Text>
           </Text>
           <Text variant="eyebrow" color="subtle" style={{ marginTop: 2, textTransform: "none", letterSpacing: 0 }}>
@@ -503,7 +511,7 @@ function FeedCard({
 
       {post.book ? (
         <View style={{ flexDirection: "row", gap: 14 }}>
-          <BookCover title={post.book.title} author={post.book.author} isbn={post.book.isbn} tone={post.book.tone} width={72} />
+          <BookLink isbn={post.book.isbn} title={post.book.title}><BookCover title={post.book.title} author={post.book.author} isbn={post.book.isbn} tone={post.book.tone} width={72} /></BookLink>
           <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
             <Text variant="label" style={{ fontSize: 15, lineHeight: 19 }}>{post.book.title}</Text>
             <View style={{ flexDirection: "row", gap: 2 }}>
@@ -552,7 +560,7 @@ function GroupCard({ group }: { group: (typeof groups)[number] }) {
   return (
     <Card padding={14}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <BookCover title={group.book} author={group.name} isbn={group.isbn} tone={group.tone} width={52} />
+        <BookLink isbn={group.isbn} title={group.book}><BookCover title={group.book} author={group.name} isbn={group.isbn} tone={group.tone} width={52} /></BookLink>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
             <Text variant="label" numberOfLines={1} style={{ fontSize: 16, flexShrink: 1 }}>{group.name}</Text>

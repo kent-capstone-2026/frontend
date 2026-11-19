@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { Avatar, Badge, Icon, Text, useTheme } from "@/ui";
+import type { LibraryItem } from "@/api";
 import type { Profile } from "./ProfileContext";
 
-export function ProfileCard({ profile, children, onPhotoPress }: { profile: Profile; children?: ReactNode; onPhotoPress?: () => void }) {
+export function ProfileCard({ profile, children, onPhotoPress, books }: { profile: Profile; children?: ReactNode; onPhotoPress?: () => void; books?: LibraryItem[] }) {
   const t = useTheme();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -29,14 +30,14 @@ export function ProfileCard({ profile, children, onPhotoPress }: { profile: Prof
         {children ?? (
           <>
             <Text variant="h1">{profile.name}</Text>
-            <Text variant="eyebrow" color="muted" style={{ textTransform: "none", letterSpacing: 0, marginTop: 2 }}>@{profile.username}</Text>
+            <Text variant="eyebrow" color="muted" style={{ textTransform: "none", letterSpacing: 0, marginTop: 2 }}>{profile.username ? `@${profile.username}` : "Choose a username in Edit"}</Text>
             <Text style={{ marginTop: 14, lineHeight: 23 }}>{profile.bio}</Text>
           </>
         )}
-        {!children ? (
+        {!children && books ? (
           <>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 18 }}>
-              {[{ count: "10", label: "books" }, { count: "5", label: "day streak" }, { count: "3", label: "groups" }].map((stat) => (
+              {[{ count: books.length, label: "books" }, { count: books.filter((book) => book.reading_progress === "done").length, label: "finished" }, { count: books.filter((book) => book.favourite).length, label: "favourites" }].map((stat) => (
                 <View key={stat.label} style={{ flex: 1, backgroundColor: t.colors.surface.sunken, padding: 12, borderRadius: t.radius.md }}>
                   <Text variant="h2">{stat.count}</Text>
                   <Text variant="bodySm" color="muted">{stat.label}</Text>

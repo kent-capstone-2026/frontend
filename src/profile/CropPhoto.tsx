@@ -67,8 +67,14 @@ export function CropPhoto({ photo, onCancel, onApply }: { photo: ImagePickerAsse
         height: side,
       }).resize({ width: 512, height: 512 });
       const image = await crop.renderAsync();
-      const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
-      onApply(saved.uri);
+      for (const compress of [0.85, 0.7, 0.55, 0.4]) {
+        const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
+        if (saved.base64 && saved.base64.length * 3 / 4 <= 256 * 1024) {
+          onApply(saved.uri);
+          return;
+        }
+      }
+      setError("Could not compress this photo. Try a different image.");
     } catch {
       setError("Could not crop this photo. Try a different image.");
     } finally {

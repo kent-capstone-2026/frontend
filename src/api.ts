@@ -157,6 +157,7 @@ export type LibraryItem = {
   custom: boolean;
   /** Imported from a digital library (Audible). */
   digital: boolean;
+  favourite: boolean;
   reading_progress: ReadingProgress;
   added_at: string;
 };
@@ -355,4 +356,37 @@ export async function addCustomBook(bookName: string, author: string): Promise<L
 
 export async function removeFromLibrary(id: number): Promise<void> {
   await request(`/library/${id}`, { method: "DELETE" });
+}
+
+
+export type ProfileSettings = {
+  name: string;
+  username: string;
+  bio: string;
+  title: string;
+  avatar_tone: "moss" | "clay" | "ochre" | "slate" | "berry";
+  banner: string;
+  photo: string | null;
+};
+
+export function getProfile(fresh = false): Promise<ProfileSettings> {
+  return read("/profile", fresh ? 0 : undefined);
+}
+
+export async function saveProfile(profile: Omit<ProfileSettings, "photo">): Promise<ProfileSettings> {
+  return (await request("/profile", { ...json(profile), method: "PUT" })).json();
+}
+
+export async function saveProfilePhoto(uri: string): Promise<ProfileSettings> {
+  const body = new FormData();
+  body.append("photo", await filePart({ uri, name: "avatar.jpg", type: "image/jpeg" }), "avatar.jpg");
+  return (await request("/profile/photo", { method: "PUT", body })).json();
+}
+
+export async function removeProfilePhoto(): Promise<void> {
+  await request("/profile/photo", { method: "DELETE" });
+}
+
+export async function setFavourite(id: number, favourite: boolean): Promise<LibraryItem> {
+  return (await request(`/library/${id}`, { ...json({ favourite }), method: "PATCH" })).json();
 }

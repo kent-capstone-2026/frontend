@@ -6,21 +6,41 @@ import { Pressable, View } from "react-native";
 import { CropPhoto } from "@/profile/CropPhoto";
 import { ProfileCard } from "@/profile/ProfileCard";
 import { useProfile } from "@/profile/ProfileContext";
-import { Button, IconButton, Input, Screen, Tag, Text, useTheme, type Tone } from "@/ui";
+import { Button, IconButton, Input, Screen, Spinner, Tag, Text, useTheme, type Tone } from "@/ui";
 
 const avatarTones: Tone[] = ["moss", "clay", "ochre", "slate", "berry"];
 const banners = ["#4A6530", "#B85A33", "#E3B552", "#4E7278", "#7D4656", "#2F2821"];
 const titles = ["Night owl", "Classics devotee", "Trivia champ", "Shelf builder", "Nature nerd"];
 
 export default function EditProfileScreen() {
+  const { loading, error, reload } = useProfile();
+  if (loading) return <Screen>{error ? <><Text color="danger">{error}</Text><Button onPress={reload}>Try again</Button></> : <Spinner label="Loading your profile" />}</Screen>;
+  return <EditProfileForm />;
+}
+
+function EditProfileForm() {
   const t = useTheme();
   const router = useRouter();
   const avatarColors = { moss: t.palette.moss[200], clay: t.palette.clay[200], ochre: t.palette.ochre[200], slate: t.palette.slate[300], berry: t.palette.berry[300] };
   const { profile, setProfile } = useProfile();
   const [draft, setDraft] = useState(profile);
   const [photoToCrop, setPhotoToCrop] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const valid = draft.name.trim().length > 0 && /^[a-zA-Z0-9_]+$/.test(draft.username);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      await setProfile({ ...draft, name: draft.name.trim() });
+      router.back();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save your profile");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function choosePhoto() {
     try {
@@ -34,9 +54,9 @@ export default function EditProfileScreen() {
   return (
     <Screen keyboard>
       <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18 }}>
-        <IconButton icon="arrow-left" label="Cancel profile edits" size="sm" onPress={() => router.back()} />
+        <IconButton icon="arrow-left" label="Cancel profile edits" size="sm" disabled={saving} onPress={() => router.back()} />
         <Text variant="label" style={{ flex: 1, textAlign: "center" }}>Edit profile</Text>
-        <Button size="sm" disabled={!valid} onPress={() => { setProfile({ ...draft, name: draft.name.trim() }); router.back(); }}>Save</Button>
+        <Button size="sm" disabled={!valid || saving} onPress={save}>{saving ? "Saving…" : "Save"}</Button>
       </View>
       <ProfileCard profile={draft} onPhotoPress={choosePhoto}>
       <View style={{ marginTop: 12, gap: 18 }}>
