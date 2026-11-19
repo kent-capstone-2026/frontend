@@ -307,7 +307,7 @@ export default function LibraryScreen() {
             icon="search"
             label="Add a book"
             size="sm"
-            onPress={() => router.push("/add-book")}
+            onPress={() => router.push("/scan?tab=manual")}
           />
           <IconButton
             icon="scan-line"
@@ -398,7 +398,7 @@ export default function LibraryScreen() {
             <Button
               variant="outline"
               icon="plus"
-              onPress={() => router.push("/add-book")}
+              onPress={() => router.push("/scan?tab=manual")}
             >
               Add one by hand
             </Button>
@@ -492,7 +492,7 @@ export default function LibraryScreen() {
           <Button
             size="sm"
             icon="book-open"
-            onPress={() => router.push("/add-book")}
+            onPress={() => router.push("/scan?tab=manual")}
           >
             Book
           </Button>

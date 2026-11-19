@@ -1,6 +1,34 @@
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
+import { Alert, View } from "react-native";
 
-// Every screen in this group is behind the sign-in guard in the root layout.
+import { BottomNavigation } from "@/navigation/BottomNavigation";
+
+// Detail and form pages stay full screen unless explicitly listed here.
+const navigationPages = {
+  "/library": "library",
+  "/community": "community",
+  "/scan": "scan",
+  "/audible": "library",
+} as const;
+
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const pathname = usePathname();
+  const router = useRouter();
+  const active = navigationPages[pathname as keyof typeof navigationPages];
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack screenOptions={{ headerShown: false }} />
+      {active ? (
+        <BottomNavigation
+          active={active}
+          onHome={() => router.navigate("/library")}
+          onLibrary={() => router.navigate("/library")}
+          onScan={() => router.navigate("/scan?tab=s")}
+          onCommunity={() => router.navigate("/community")}
+          onGames={() => Alert.alert("Games", "Reading games are coming soon.")}
+        />
+      ) : null}
+    </View>
+  );
 }

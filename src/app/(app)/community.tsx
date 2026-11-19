@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { useRouter } from "expo-router";
 import { Alert, Modal, Pressable, ScrollView, TextInput, View } from "react-native";
 
-import { Avatar, BookCover, Button, Card, Icon, IconButton, Screen, Tabs, Text, useBreakpoint, useTheme } from "@/ui";
+import { Avatar, BookCover, Button, Card, Icon, IconButton, Screen, Tabs, Text, useTheme } from "@/ui";
 
 type CommunitySection = "feed" | "groups" | "following" | "friends";
 type ComposerKind = "text" | "photo" | "book" | "passage" | "poll";
@@ -118,8 +117,6 @@ const composerPrompts: Record<ComposerKind, string> = {
 
 export default function CommunityScreen() {
   const t = useTheme();
-  const router = useRouter();
-  const { gutter } = useBreakpoint();
   const [section, setSection] = useState<CommunitySection>("feed");
   const [posts, setPosts] = useState(initialPosts);
   const [liked, setLiked] = useState<string[]>([]);
@@ -395,7 +392,7 @@ export default function CommunityScreen() {
             style={{
               position: "absolute",
               right: 2,
-              bottom: 86,
+              bottom: 12,
               width: 56,
               height: 56,
               alignItems: "center",
@@ -409,15 +406,7 @@ export default function CommunityScreen() {
           </Pressable>
         ) : null}
 
-        <BottomNavigation
-          active="community"
-          gutter={gutter}
-          onCommunity={() => setSection("feed")}
-          onLibrary={() => router.push("/library")}
-          onScan={() => router.push("/scan")}
-          onHome={() => router.push("/library")}
-          onGames={() => Alert.alert("Games", "Reading games are coming soon.")}
-        />
+
       </View>
 
       <ComposerModal
@@ -589,69 +578,6 @@ function GroupCard({ group }: { group: (typeof groups)[number] }) {
         </View>
       </View>
     </Card>
-  );
-}
-
-function BottomNavigation({
-  active,
-  gutter,
-  onHome,
-  onLibrary,
-  onScan,
-  onCommunity,
-  onGames,
-}: {
-  active: "community";
-  gutter: number;
-  onHome: () => void;
-  onLibrary: () => void;
-  onScan: () => void;
-  onCommunity: () => void;
-  onGames: () => void;
-}) {
-  const t = useTheme();
-  const inactive = t.palette.bark[400];
-  const activeColor = t.palette.moss[700];
-  const items = [
-    { label: "Home", icon: "house", onPress: onHome },
-    { label: "Library", icon: "library", onPress: onLibrary },
-  ];
-
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "flex-start",
-        justifyContent: "space-around",
-        marginHorizontal: -gutter,
-        marginBottom: -gutter,
-        paddingTop: 5,
-        paddingBottom: 8,
-        borderTopWidth: 1,
-        borderTopColor: t.colors.border.subtle,
-        backgroundColor: t.colors.surface.glass,
-      }}
-    >
-      {items.map((item) => (
-        <Pressable key={item.label} accessibilityRole="button" onPress={item.onPress} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
-          <Icon name={item.icon} size={23} color={inactive} />
-          <Text variant="bodySm" color="subtle" style={{ fontSize: 11 }}>{item.label}</Text>
-        </Pressable>
-      ))}
-      <Pressable accessibilityRole="button" accessibilityLabel="Scan books" onPress={onScan} style={{ flex: 1, alignItems: "center" }}>
-        <View style={{ width: 58, height: 58, alignItems: "center", justifyContent: "center", marginTop: -19, backgroundColor: t.palette.moss[600], ...t.cornerRadius.leaf, boxShadow: t.stamps.moss }}>
-          <Icon name="scan-line" size={25} color={t.colors.text.onBrand} />
-        </View>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: active === "community" }} onPress={onCommunity} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
-        <Icon name="users" size={23} color={activeColor} />
-        <Text variant="bodySm" color="link" style={{ fontSize: 11 }}>Community</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={onGames} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
-        <Icon name="brain" size={23} color={inactive} />
-        <Text variant="bodySm" color="subtle" style={{ fontSize: 11 }}>Games</Text>
-      </Pressable>
-    </View>
   );
 }
 
