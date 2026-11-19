@@ -8,6 +8,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View, type TextStyle } from "react-native";
 
+import { useCachedState } from "@/useCachedState";
 import { cancelScan, confirmScan, deleteScan, getScan, updateScanItem, type Candidate, type ConfirmResult, type Scan, type ScanItem, type ScanMeter } from "@/api";
 import { formatClock, formatThousands, useAnimatedNumber, useNow } from "@/scan/useAnimatedNumber";
 import { Badge, BookCover, Button, Card, Checkbox, Dialog, IconButton, Input, Screen, Spinner, Text, useTheme, type BadgeTone } from "@/ui";
@@ -39,7 +40,7 @@ export default function ScanDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const t = useTheme();
-  const [scan, setScan] = useState<Scan | null>(null);
+  const [scan, setScan] = useCachedState<Scan | null>(`/scans/${id}`, null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ScanItem | null>(null);
   const [addUnmatched, setAddUnmatched] = useState(false);
@@ -63,7 +64,7 @@ export default function ScanDetailScreen() {
       // Keep trying: the network may just be flaky mid-scan.
       timer.current = setTimeout(load, POLL_MS * 2);
     }
-  }, [id]);
+  }, [id, setScan]);
 
   useEffect(() => {
     load();

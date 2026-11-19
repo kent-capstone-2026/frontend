@@ -19,6 +19,7 @@ import {
   type AudibleCountry,
   type AudibleLinkStart,
 } from "@/api";
+import { useCachedState } from "@/useCachedState";
 import { AmazonLogin } from "@/audible/AmazonLogin";
 import { Button, Card, Dialog, Screen, Select, Spinner, Text } from "@/ui";
 
@@ -32,7 +33,7 @@ function when(iso: string) {
 
 export default function AudibleScreen() {
   const router = useRouter();
-  const [account, setAccount] = useState<AudibleAccount | null | undefined>(undefined);
+  const [account, setAccount] = useCachedState<AudibleAccount | null | undefined>("/audible/account", undefined);
   const [countries, setCountries] = useState<AudibleCountry[]>([]);
   const [country, setCountry] = useState("us");
   const [login, setLogin] = useState<AudibleLinkStart | null>(null);
@@ -43,14 +44,13 @@ export default function AudibleScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [linked, list] = await Promise.all([getAudibleAccount(), listAudibleCountries()]);
-      setAccount(linked);
+      const [, list] = await Promise.all([getAudibleAccount(), listAudibleCountries()]);
       setCountries(list);
     } catch (e) {
       setError(errorMessage(e));
       setAccount(null);
     }
-  }, []);
+  }, [setAccount]);
 
   useFocusEffect(
     useCallback(() => {
