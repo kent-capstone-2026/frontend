@@ -11,7 +11,7 @@ export function BottomNavigation({
   onCommunity,
   onGames,
 }: {
-  active: "home" | "library" | "community" | "scan";
+  active: "home" | "library" | "community" | "scan" | "games";
   onHome: () => void;
   onLibrary: () => void;
   onScan: () => void;
@@ -57,9 +57,9 @@ export function BottomNavigation({
         <Icon name="users" size={23} color={active === "community" ? activeColor : inactive} />
         <Text variant="bodySm" color={active === "community" ? "link" : "subtle"} style={{ fontSize: 11 }}>Community</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={onGames} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
-        <Icon name="brain" size={23} color={inactive} />
-        <Text variant="bodySm" color="subtle" style={{ fontSize: 11 }}>Games</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: active === "games" }} onPress={onGames} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 5 }}>
+        <Icon name="brain" size={23} color={active === "games" ? activeColor : inactive} />
+        <Text variant="bodySm" color={active === "games" ? "link" : "subtle"} style={{ fontSize: 11 }}>Games</Text>
       </Pressable>
     </View>
   );

@@ -1,5 +1,5 @@
 import { Stack, usePathname, useRouter } from "expo-router";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { ProfileProvider } from "@/profile/ProfileContext";
 import { BottomNavigation } from "@/navigation/BottomNavigation";
@@ -13,6 +13,7 @@ const navigationPages = {
   "/community": "community",
   "/scan": "scan",
   "/audible": "library",
+  "/games": "games",
 } as const;
 
 export default function AppLayout() {
@@ -31,7 +32,7 @@ export default function AppLayout() {
             onLibrary={() => router.navigate("/library")}
             onScan={() => router.navigate("/scan?tab=s")}
             onCommunity={() => router.navigate("/community")}
-            onGames={() => Alert.alert("Games", "Reading games are coming soon.")}
+            onGames={() => router.navigate("/games")}
           />
         ) : null}
       </View>
