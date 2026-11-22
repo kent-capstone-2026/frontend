@@ -257,6 +257,12 @@ export default function LibraryScreen() {
             size="sm"
             onPress={() => router.push("/community")}
           />
+          <IconButton
+            icon="brain"
+            label="Games"
+            size="sm"
+            onPress={() => router.push("/games")}
+          />
         </View>
       </View>
 
