@@ -356,3 +356,80 @@ export async function addCustomBook(bookName: string, author: string): Promise<L
 export async function removeFromLibrary(id: number): Promise<void> {
   await request(`/library/${id}`, { method: "DELETE" });
 }
+
+// --- Trivia ---------------------------------------------------------------------------------
+
+export type TriviaRoundStatus = "open" | "in_progress" | "done" | "closed";
+
+export type TriviaRound = {
+  id: number;
+  topic: string;
+  title: string;
+  question_count: number;
+  status: TriviaRoundStatus;
+  score: number | null;
+  rank: number | null;
+  /** People who have finished it. */
+  players: number;
+  closes_in_seconds: number;
+};
+
+export type TriviaQuestion = { index: number; text: string; options: string[]; seconds: number };
+
+export type TriviaPlay = {
+  round: TriviaRound;
+  /** The question to answer now; null between questions and once the round is finished. */
+  question: TriviaQuestion | null;
+  score: number;
+  correct: number;
+  answered: number;
+};
+
+export type TriviaAnswer = {
+  correct: boolean;
+  correct_index: number;
+  points: number;
+  timed_out: boolean;
+  play: TriviaPlay;
+};
+
+export type TriviaHome = {
+  today: string;
+  streak: number;
+  best_streak: number;
+  /** Monday to Sunday of this week. */
+  week: { day: string; played: boolean }[];
+  rounds: TriviaRound[];
+};
+
+export type TriviaStanding = { rank: number; name: string; points: number; correct: number; is_you: boolean };
+
+export type TriviaStandings = {
+  round: TriviaRound;
+  players: number;
+  entries: TriviaStanding[];
+  you: TriviaStanding | null;
+};
+
+export async function getTrivia(): Promise<TriviaHome> {
+  return (await request("/trivia")).json();
+}
+
+/** Shows the next question and starts its clock on the server. */
+export async function playTriviaRound(roundId: number): Promise<TriviaPlay> {
+  return (await request(`/trivia/rounds/${roundId}/play`, { method: "POST" })).json();
+}
+
+/** `choice` is the option index, or null when the time ran out. */
+export async function answerTrivia(roundId: number, choice: number | null): Promise<TriviaAnswer> {
+  const response = await request(`/trivia/rounds/${roundId}/answer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ choice }),
+  });
+  return response.json();
+}
+
+export async function getTriviaStandings(roundId: number): Promise<TriviaStandings> {
+  return (await request(`/trivia/rounds/${roundId}/standings`)).json();
+}
