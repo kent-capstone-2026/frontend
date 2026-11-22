@@ -6,8 +6,8 @@
  * Design: design-system/ui_kits/app/CommunityScreen.jsx
  */
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Alert, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Animated, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 
 import {
   addComment,
@@ -750,17 +750,48 @@ function FeedCard({
 
 function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const t = useTheme();
+  const { height } = useWindowDimensions();
+  // The Modal's own "slide" animation moves its whole content, backdrop included. Instead the
+  // backdrop fades while only the sheet slides, and the Modal stays mounted until it is down.
+  const [mounted, setMounted] = useState(visible);
+  const shown = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (visible) setMounted(true);
+    const animation = Animated.timing(shown, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? t.duration.base : t.duration.fast,
+      easing: t.easing.easeOut,
+      useNativeDriver: true,
+    });
+    animation.start(({ finished }) => {
+      if (finished && !visible) setMounted(false);
+    });
+    return () => animation.stop();
+  }, [visible, shown, t]);
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: t.colors.surface.overlay }}>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: t.colors.surface.overlay, opacity: shown }} />
+      <View style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} onPress={onClose} style={{ flex: 1 }} />
-        <View style={{ maxHeight: "88%", padding: 20, paddingBottom: 28, gap: 14, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: t.colors.surface.card }}>
+        <Animated.View
+          style={{
+            maxHeight: "88%",
+            padding: 20,
+            paddingBottom: 28,
+            gap: 14,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+            backgroundColor: t.colors.surface.card,
+            transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+          }}
+        >
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text variant="h2">{title}</Text>
             <IconButton icon="x" label={`Close ${title.toLowerCase()}`} variant="ghost" size="sm" onPress={onClose} />
           </View>
           {children}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -988,11 +1019,12 @@ function CommentsModal({
   }, []);
 
   useEffect(() => {
+    if (!post) return;
     setThreads(null);
     setDraft("");
     setReplyTo(null);
     setError(null);
-    if (post) load(post.id);
+    load(post.id);
   }, [post?.id, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send() {
