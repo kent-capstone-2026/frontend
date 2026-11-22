@@ -45,7 +45,7 @@ A gallery of every component lives at the `/ui-kit` route (`src/app/ui-kit.tsx`)
 | `Checkbox`, `Radio`, `Switch` | `forms/*.jsx` | Controlled or uncontrolled; moss fills; spring reveals via `Animated`. |
 | `Input` | `forms/Input.jsx` | Wraps `TextInput`; ink border + ochre ring on focus; `error` replaces `hint`. |
 | `Select` | `forms/Select.jsx` | No native `<select>` on mobile: the field opens a bottom-sheet list in a `Modal`. `onChange(value)`. |
-| `AnswerOption` | `game/AnswerOption.jsx` | `state`: idle · selected · correct · wrong · dimmed. |
+| `AnswerOption` | `game/AnswerOption.jsx` | `state`: idle · selected · correct · revealed · wrong · dimmed. `revealed` (the right answer when it wasn't picked) is an addition. |
 | `LeaderboardRow` | `game/LeaderboardRow.jsx` | Medal ranks 1–3, ▲/▼ delta, `isYou` tint. |
 | `Tabs` | `navigation/Tabs.jsx` | `segmented` or `underline` (with counts). |
 | `Dialog` | `overlays/Dialog.jsx` | RN `Modal` on the warm scrim; `inline` renders the panel in place. |

@@ -137,7 +137,8 @@ export default function TriviaScreen() {
 
   const stateOf = (k: number): AnswerState => {
     if (!result) return pick === k ? "selected" : "idle";
-    if (k === result.correct_index) return "correct";
+    // Out of time (by the server's clock): show the answer without making it look picked.
+    if (k === result.correct_index) return result.timed_out ? "revealed" : "correct";
     return k === pick ? "wrong" : "dimmed";
   };
 
@@ -195,7 +196,7 @@ export default function TriviaScreen() {
                 icon={result.correct ? "sparkles" : "book-open"}
                 title={result.correct ? `Correct! +${result.points}` : result.timed_out ? "Time's up" : "Not quite"}
                 message={result.correct ? "Faster answers score more." : `It was ${question.options[result.correct_index]}.`}
-                style={{ maxWidth: undefined, alignSelf: "stretch" }}
+                style={{ maxWidth: "100%", alignSelf: "stretch" }}
               />
               <Button fullWidth size="lg" variant="secondary" iconRight="arrow-right" loading={busy} onPress={finished ? showResults : nextQuestion}>
                 {finished ? "See standings" : "Next question"}
