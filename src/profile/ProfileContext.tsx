@@ -33,7 +33,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const user = state.status === "signedIn" ? state.user : null;
   const profile = settings ? fromApi(settings) : {
     name: [user?.first_name, user?.last_name].filter(Boolean).join(" ") || user?.email.split("@")[0] || "",
-    username: "", bio: "", title: "", avatarTone: "clay" as const, banner: "#4A6530", photo: undefined,
+    username: "", bio: "", title: "", avatarTone: "clay" as const, banner: "#4A6530", share_reading: false, photo: undefined,
   };
 
   async function setProfile(draft: Profile) {

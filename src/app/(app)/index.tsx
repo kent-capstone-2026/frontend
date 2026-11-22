@@ -1,9 +1,12 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { listLibrary, type LibraryItem } from "@/api";
 import { BookLink } from "@/library/BookLink";
+import { progressOf, progressText, shelfOf, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
+import { useCachedState } from "@/useCachedState";
 import { Avatar, Badge, BookCover, Button, Card, Dialog, Icon, IconButton, ProgressBar, Screen, Tag, Text, useBreakpoint, useTheme } from "@/ui";
 
 const recommendations = [
@@ -24,6 +27,10 @@ export default function HomeScreen() {
   const [dialog, setDialog] = useState<"notifications" | "offers" | null>(null);
   const pick = recommendations.find((book) => !dismissed.includes(book.title) && (category === "For you" || book.categories.includes(category)));
   const onBrand = t.colors.text.onBrand;
+  // The same cached library the Library tab uses; the book shown is the one it calls current.
+  const [library] = useCachedState<LibraryItem[] | null>("/library", null);
+  useFocusEffect(useCallback(() => { listLibrary().catch(() => undefined); }, []));
+  const current = library?.find((book) => shelfOf(book.reading_progress) === "reading");
 
   return (
     <Screen width="content" contentStyle={{ paddingBottom: 8 }}>
@@ -38,21 +45,31 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <BookLink isbn="9780393635522" title="The Overstory">
-      <Card padding={10} style={{ marginBottom: 26 }}>
-        <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-          <BookCover title="The Overstory" author="Richard Powers" isbn="9780393635522" width={44} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-              <Text variant="label" numberOfLines={1} style={{ flex: 1 }}>The Overstory</Text>
-              <Text variant="numeral" color="muted" style={{ fontSize: 12 }}>62%</Text>
+      {current ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`Continue ${current.book_name}`}
+          onPress={() => {
+            const id = workId(current);
+            if (id) router.push(`/book/${id}`);
+            else router.navigate("/library");
+          }}
+        >
+          <Card padding={10} style={{ marginBottom: 26 }}>
+            <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+              <BookCover title={current.book_name} author={current.authors[0]} src={current.cover_url ?? undefined} width={44} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+                  <Text variant="label" numberOfLines={1} style={{ flex: 1 }}>{current.book_name}</Text>
+                  <Text variant="numeral" color="muted" style={{ fontSize: 12 }}>{progressText(current)}</Text>
+                </View>
+                <ProgressBar value={progressOf(current)} size="sm" />
+              </View>
+              <Icon name="chevron-right" size={18} color={t.palette.bark[400]} />
             </View>
-            <ProgressBar value={62} size="sm" />
-          </View>
-          <Icon name="chevron-right" size={18} color={t.palette.bark[400]} />
-        </View>
-      </Card>
-      </BookLink>
+          </Card>
+        </Pressable>
+      ) : null}
 
       <Text variant="eyebrow">Picked for you · today</Text>
       <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 12 }}>Your next read</Text>

@@ -13,6 +13,7 @@ import {
   disconnectAudible,
   getAudibleAccount,
   importAudible,
+  syncAudible,
   listAudibleCountries,
   startAudibleLink,
   type AudibleAccount,
@@ -37,7 +38,8 @@ export default function AudibleScreen() {
   const [countries, setCountries] = useState<AudibleCountry[]>([]);
   const [country, setCountry] = useState("us");
   const [login, setLogin] = useState<AudibleLinkStart | null>(null);
-  const [busy, setBusy] = useState<"start" | "complete" | "import" | "disconnect" | null>(null);
+  const [busy, setBusy] = useState<"start" | "complete" | "import" | "sync" | "disconnect" | null>(null);
+  const [synced, setSynced] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [askingDisconnect, setAskingDisconnect] = useState(false);
 
@@ -96,6 +98,26 @@ export default function AudibleScreen() {
     }
   }
 
+  async function sync() {
+    setBusy("sync");
+    setError(null);
+    setSynced(null);
+    try {
+      const { updated, linked } = await syncAudible();
+      setSynced(
+        linked === 0
+          ? "No audiobooks from Audible are on your shelf yet. Import your library first."
+          : updated === 0
+            ? "Your shelf is up to date with Audible."
+            : `Updated your progress on ${updated} audiobook${updated === 1 ? "" : "s"}.`,
+      );
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function disconnect() {
     setBusy("disconnect");
     setError(null);
@@ -140,13 +162,22 @@ export default function AudibleScreen() {
             <Button icon="download" loading={busy === "import"} onPress={startImport}>
               Import library
             </Button>
+            <Button variant="outline" icon="refresh-cw" loading={busy === "sync"} onPress={sync}>
+              Sync progress
+            </Button>
             <Button variant="outline" onPress={() => setAskingDisconnect(true)}>
               Disconnect
             </Button>
           </View>
           <Text variant="bodySm" color="onBrand" style={{ marginTop: 14, opacity: 0.8 }}>
-            Importing lists every audiobook you own; you review the matches before anything is added. Podcasts are left out.
+            Importing lists every audiobook you own; you review the matches before anything is added. Podcasts are left out. Syncing moves the
+            audiobooks already on your shelf forward to how far you have listened, except ones whose progress you set yourself.
           </Text>
+          {synced ? (
+            <Text variant="label" color="onBrand" style={{ marginTop: 10 }}>
+              {synced}
+            </Text>
+          ) : null}
         </Card>
       ) : (
         <Card variant="outline">

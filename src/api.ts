@@ -159,6 +159,9 @@ export type LibraryItem = {
   digital: boolean;
   favourite: boolean;
   reading_progress: ReadingProgress;
+  /** How far through (0-100) when known, and from where: "manual" or e.g. "audible". */
+  progress_percent: number | null;
+  progress_source: string | null;
   added_at: string;
 };
 
@@ -238,6 +241,14 @@ export async function importAudible(): Promise<Scan> {
   return (await request("/audible/import", { method: "POST" })).json();
 }
 
+/** Shelf entries whose listening progress changed, and how many came from Audible. */
+export type AudibleSync = { updated: number; linked: number };
+
+/** Update how far through each imported audiobook you are; only ever moves progress forward. */
+export async function syncAudible(): Promise<AudibleSync> {
+  return (await request("/audible/sync", { method: "POST" })).json();
+}
+
 export async function cancelScan(id: string): Promise<Scan> {
   return (await request(`/scans/${id}/cancel`, { method: "POST" })).json();
 }
@@ -308,6 +319,12 @@ export async function addToLibrary(
   return response.json();
 }
 
+/** Your own percentage (0-100), which also sets the shelf; null clears it, letting a linked
+ * Audible account keep it up to date again. */
+export async function setReadingProgress(id: number, percent: number | null): Promise<LibraryItem> {
+  return (await request(`/library/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ progress_percent: percent }) })).json();
+}
+
 /** Move a book to another shelf. */
 export async function updateLibraryEntry(id: number, readingProgress: ReadingProgress): Promise<LibraryItem> {
   const response = await request(`/library/${id}`, {
@@ -365,6 +382,8 @@ export type ProfileSettings = {
   title: string;
   avatar_tone: "moss" | "clay" | "ochre" | "slate" | "berry";
   banner: string;
+  /** Friends see the book you are on only when this is on. */
+  share_reading: boolean;
   photo: string | null;
 };
 
@@ -490,12 +509,15 @@ export type Reader = {
 };
 
 export type Friend = Reader & {
+  /** They let friends see what they are reading. */
+  reading_shared: boolean;
   reading: {
     book_name: string;
     authors: string[];
     cover_url: string | null;
     open_library_key: string | null;
     reading_progress: ReadingProgress;
+    progress_percent: number | null;
   } | null;
 };
 

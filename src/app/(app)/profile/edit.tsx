@@ -6,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { CropPhoto } from "@/profile/CropPhoto";
 import { ProfileCard } from "@/profile/ProfileCard";
 import { useProfile } from "@/profile/ProfileContext";
-import { Button, IconButton, Input, Screen, Spinner, Tag, Text, useTheme, type Tone } from "@/ui";
+import { Button, Checkbox, IconButton, Input, Screen, Spinner, Tag, Text, useTheme, type Tone } from "@/ui";
 
 const avatarTones: Tone[] = ["moss", "clay", "ochre", "slate", "berry"];
 const banners = ["#4A6530", "#B85A33", "#E3B552", "#4E7278", "#7D4656", "#2F2821"];
@@ -87,6 +87,13 @@ function EditProfileForm() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {titles.map((title) => <Tag key={title} selected={draft.title === title} onPress={() => setDraft({ ...draft, title: draft.title === title ? "" : title })}>{title}</Tag>)}
       </View>
+      <Text variant="label" style={{ marginTop: 24, marginBottom: 10 }}>Privacy</Text>
+      <Checkbox
+        label="Show friends what I'm reading"
+        description="Friends are readers you follow who follow you back. They'll see the book you're on and how far through you are."
+        checked={draft.share_reading}
+        onChange={(share_reading) => setDraft({ ...draft, share_reading })}
+      />
       {error ? <Text color="danger" style={{ marginTop: 12 }}>{error}</Text> : null}
       {photoToCrop ? <CropPhoto photo={photoToCrop} onCancel={() => setPhotoToCrop(null)} onApply={(uri) => { setDraft((current) => ({ ...current, photo: uri })); setPhotoToCrop(null); }} /> : null}
     </Screen>

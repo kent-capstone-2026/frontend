@@ -33,7 +33,7 @@ import {
   type Reader,
 } from "@/api";
 import { BookLink } from "@/library/BookLink";
-import { PROGRESS_LABEL, percentRead, workId } from "@/library/shelves";
+import { progressOf, progressText, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
 import { choosePhotos, type ShelfPhoto } from "@/scan/photos";
 import { Avatar, BookCover, Button, Card, Checkbox, Icon, IconButton, Screen, Spinner, Tabs, Text, useTheme } from "@/ui";
@@ -514,14 +514,14 @@ function FriendRow({ friend }: { friend: Friend }) {
           {reading ? (
             <>
               <Text variant="bodySm" color="muted" numberOfLines={1}>
-                Reading {reading.book_name} · {PROGRESS_LABEL[reading.reading_progress]}
+                Reading {reading.book_name} · {progressText(reading)}
               </Text>
               <View style={{ height: 5, marginTop: 7, borderRadius: t.radius.pill, backgroundColor: t.colors.surface.sunken, overflow: "hidden" }}>
-                <View style={{ width: `${percentRead(reading.reading_progress)}%`, height: "100%", backgroundColor: t.palette.moss[500] }} />
+                <View style={{ width: `${progressOf(reading)}%`, height: "100%", backgroundColor: t.palette.moss[500] }} />
               </View>
             </>
           ) : (
-            <Text variant="bodySm" color="muted">Not reading anything right now</Text>
+            <Text variant="bodySm" color="muted">{friend.reading_shared ? "Not reading anything right now" : "Friend"}</Text>
           )}
         </View>
         {reading ? (

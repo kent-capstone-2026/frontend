@@ -17,6 +17,7 @@ import {
   searchBooks,
   saveBook,
   removeFromLibrary,
+  setReadingProgress,
   updateLibraryEntry,
   type BookPage,
   type BuyLink,
@@ -27,6 +28,7 @@ import {
   shelfOf,
   type Shelf,
 } from "@/library/shelves";
+import { ProgressEditor } from "@/library/ProgressEditor";
 import {
   Badge,
   BookCover,
@@ -286,6 +288,13 @@ export default function BookScreen() {
                 )
               }
             />
+            {shelfOf(entry.reading_progress) !== "finished" ? (
+              <ProgressEditor
+                entry={entry}
+                busy={busy}
+                onSet={(percent) => run(async () => setEntry(await setReadingProgress(entry.id, percent)))}
+              />
+            ) : null}
             <Button
               variant="ghost"
               size="sm"

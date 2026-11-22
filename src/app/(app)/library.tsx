@@ -21,7 +21,7 @@ import {
 import { useCachedState } from "@/useCachedState";
 import { useAuth } from "@/auth/AuthContext";
 import {
-  percentRead,
+  progressOf,
   progressFor,
   PROGRESS_LABEL,
   SHELF_LABEL,
@@ -61,7 +61,7 @@ function CurrentlyReading({
   onPress: () => void;
 }) {
   const t = useTheme();
-  const percent = percentRead(book.reading_progress);
+  const percent = progressOf(book);
   const author = book.authors.join(", ");
   return (
     <Card
@@ -122,7 +122,7 @@ function CurrentlyReading({
                 opacity: 0.9,
               }}
             >
-              {PROGRESS_LABEL[book.reading_progress]} · {percent}%
+              {book.progress_percent != null ? `${PROGRESS_LABEL[book.reading_progress]} · ${book.progress_percent}%` : PROGRESS_LABEL[book.reading_progress]}
             </Text>
           </View>
         </View>
