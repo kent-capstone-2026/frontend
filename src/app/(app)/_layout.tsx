@@ -1,5 +1,6 @@
 import { Stack, usePathname, useRouter } from "expo-router";
 import { View } from "react-native";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ProfileProvider } from "@/profile/ProfileContext";
 import { BottomNavigation } from "@/navigation/BottomNavigation";
@@ -19,12 +20,17 @@ const navigationPages = {
 export default function AppLayout() {
   const pathname = usePathname();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const active = navigationPages[pathname as keyof typeof navigationPages];
 
   return (
     <ProfileProvider>
       <View style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false }} />
+        {/* The bottom navigation pads for the home indicator itself, so screens above it
+            must not pad for it again. */}
+        <SafeAreaInsetsContext.Provider value={active ? { ...insets, bottom: 0 } : insets}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </SafeAreaInsetsContext.Provider>
         {active ? (
           <BottomNavigation
             active={active}

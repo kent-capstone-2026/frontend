@@ -39,8 +39,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   async function setProfile(draft: Profile) {
     const { avatarTone, photo, ...rest } = draft;
     await saveProfile({ ...rest, avatar_tone: avatarTone });
-    if (photo && photo !== profile.photo) await saveProfilePhoto(photo);
-    else if (!photo && profile.photo) await removeProfilePhoto();
+    try {
+      if (photo && photo !== profile.photo) await saveProfilePhoto(photo);
+      else if (!photo && profile.photo) await removeProfilePhoto();
+    } catch (e) {
+      // The details are saved already (a separate request), so say that rather than a bare
+      // failure; the app shows them, and saving again only has the photo left to do.
+      await getProfile(true).catch(() => undefined);
+      throw new Error(`Your details were saved, but not the photo: ${e instanceof Error ? e.message : "it couldn't be uploaded"}`);
+    }
     await getProfile(true);
   }
 

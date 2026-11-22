@@ -349,7 +349,18 @@ export default function LibraryScreen() {
       ) : (
         <>
           {current ? (
-            <CurrentlyReading book={current} onPress={() => { router.setParams({ tab: "all" }); open(current); }} />
+            <CurrentlyReading
+              book={current}
+              onPress={() => {
+                // Its book page; a book added by hand has none, so show its options in the grid.
+                const id = workId(current);
+                if (id) router.push(`/book/${id}`);
+                else {
+                  router.setParams({ tab: "all" });
+                  open(current);
+                }
+              }}
+            />
           ) : null}
 
           <View
@@ -407,28 +418,42 @@ export default function LibraryScreen() {
                       />
                     </Pressable>
                     {selected === book.id ? (
-                      <View style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 5, justifyContent: "center", alignItems: "center" }}>
-                        <IconButton
-                          icon={book.favourite ? "pin-off" : "pin"}
-                          label={book.favourite ? `Unpin ${book.book_name}` : `Pin ${book.book_name}`}
-                          size="sm"
-                          disabled={busy}
-                          onPress={() => change(() => setFavourite(book.id, !book.favourite))}
-                          style={{ position: "absolute", top: 6, right: 6 }}
-                        />
-                        <IconButton
-                          icon="trash"
-                          label={`Remove ${book.book_name}`}
-                          size="sm"
-                          disabled={busy}
-                          onPress={() => change(async () => {
-                            await removeFromLibrary(book.id);
-                            setItems((all) => all?.filter((item) => item.id !== book.id) ?? null);
-                            setSelected(null);
-                          })}
-                          style={{ position: "absolute", top: 6, left: 6 }}
-                        />
-                        <View style={{ position: "absolute", bottom: 4, left: 4, right: 4, flexDirection: "row", gap: 2 }}>
+                      // A column, so nothing overlaps on a phone-sized cover: delete and pin on top,
+                      // buy in the middle, shelves at the bottom. Tapping the dark area closes it.
+                      <View style={{ position: "absolute", inset: 0, padding: 6, justifyContent: "space-between", backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 5 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Close options for ${book.book_name}`} onPress={() => setSelected(null)} style={{ position: "absolute", inset: 0 }} />
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <IconButton
+                            icon="trash"
+                            label={`Remove ${book.book_name}`}
+                            size="sm"
+                            disabled={busy}
+                            onPress={() => change(async () => {
+                              await removeFromLibrary(book.id);
+                              setItems((all) => all?.filter((item) => item.id !== book.id) ?? null);
+                              setSelected(null);
+                            })}
+                          />
+                          <IconButton
+                            icon={book.favourite ? "pin-off" : "pin"}
+                            label={book.favourite ? `Unpin ${book.book_name}` : `Pin ${book.book_name}`}
+                            size="sm"
+                            disabled={busy}
+                            onPress={() => change(() => setFavourite(book.id, !book.favourite))}
+                          />
+                        </View>
+                        <View style={{ alignItems: "center" }} pointerEvents="box-none">
+                          {workId(book) ? (
+                            coverWidth < 140 ? (
+                              <IconButton icon="shopping-bag" label={`Buy ${book.book_name}`} size="sm" onPress={() => router.push(`/book/${workId(book)}`)} style={{ alignSelf: "center" }} />
+                            ) : (
+                              <Button size="sm" variant="outline" icon="shopping-bag" onPress={() => router.push(`/book/${workId(book)}`)}>Buy</Button>
+                            )
+                          ) : (
+                            <Text color="onBrand" variant="bodySm" align="center">Added by hand</Text>
+                          )}
+                        </View>
+                        <View style={{ flexDirection: "row", gap: 2 }}>
                           {(["want", "reading", "finished"] as Shelf[]).map((shelf) => (
                             <Pressable
                               key={shelf}
@@ -437,7 +462,7 @@ export default function LibraryScreen() {
                               accessibilityState={{ selected: shelfOf(book.reading_progress) === shelf, disabled: busy }}
                               disabled={busy}
                               onPress={() => change(() => updateLibraryEntry(book.id, progressFor(shelf, book.reading_progress)))}
-                              style={{ flex: 1, minHeight: 48, paddingVertical: 7, borderRadius: 6, alignItems: "center", justifyContent: "center", gap: 3, backgroundColor: shelfOf(book.reading_progress) === shelf ? t.palette.moss[600] : "rgba(0,0,0,0.45)" }}
+                              style={{ flex: 1, minHeight: 44, paddingVertical: 6, borderRadius: 6, alignItems: "center", justifyContent: "center", gap: 3, backgroundColor: shelfOf(book.reading_progress) === shelf ? t.palette.moss[600] : "rgba(0,0,0,0.45)" }}
                             >
                               <Icon name={shelf === "want" ? "bookmark" : shelf === "reading" ? "book-open" : "check"} size={16} color={t.colors.text.onBrand} />
                               <Text color="onBrand" style={{ fontSize: coverWidth < 140 ? 9 : 12, lineHeight: 14 }}>
@@ -446,8 +471,6 @@ export default function LibraryScreen() {
                             </Pressable>
                           ))}
                         </View>
-                        {workId(book) ? <Button size="sm" variant="outline" style={{ alignSelf: "center" }} icon="shopping-bag" onPress={() => router.push(`/book/${workId(book)}`)}>Buy</Button> : <Text color="onBrand" variant="bodySm">Added by hand</Text>}
-                        <Button size="sm" variant="ghost" onPress={() => setSelected(null)} style={{ marginTop: 8, alignSelf: "center" }}><Text color="onBrand" variant="bodySm">Done</Text></Button>
                       </View>
                     ) : book.favourite ? <View pointerEvents="none" style={{ position: "absolute", top: 6, right: 6 }}><View style={{ backgroundColor: t.colors.surface.card, borderRadius: 12, padding: 6 }}><Icon name="pin" size={14} /></View></View> : null}
                   </View>
