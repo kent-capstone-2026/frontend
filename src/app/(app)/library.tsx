@@ -1,10 +1,10 @@
 /**
  * The user's shelf: the book they're reading, then every book on a shelf tab (reading, want to
- * read, finished, digital), newest first. Tapping a book opens its book page.
+ * read, finished, digital), newest first. Tapping a cover opens its shelf and favourite controls.
  *
  * Design: design-system/ui_kits/app/LibraryScreen.jsx
  */
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -14,13 +14,14 @@ import {
   listScans,
   removeFromLibrary,
   updateLibraryEntry,
+  setFavourite,
   type LibraryItem,
   type ScanSummary,
 } from "@/api";
 import { useCachedState } from "@/useCachedState";
 import { useAuth } from "@/auth/AuthContext";
 import {
-  percentRead,
+  progressOf,
   progressFor,
   PROGRESS_LABEL,
   SHELF_LABEL,
@@ -34,6 +35,7 @@ import {
   Card,
   Dialog,
   IconButton,
+  Icon,
   Screen,
   Spinner,
   Tabs,
@@ -42,7 +44,7 @@ import {
   useTheme,
 } from "@/ui";
 
-type Tab = "all" | Shelf | "digital";
+type Tab = "all" | Shelf | "digital" | "favourites";
 
 const COLUMNS = 3;
 const GAP = 14;
@@ -59,7 +61,7 @@ function CurrentlyReading({
   onPress: () => void;
 }) {
   const t = useTheme();
-  const percent = percentRead(book.reading_progress);
+  const percent = progressOf(book);
   const author = book.authors.join(", ");
   return (
     <Card
@@ -120,93 +122,12 @@ function CurrentlyReading({
                 opacity: 0.9,
               }}
             >
-              {PROGRESS_LABEL[book.reading_progress]} · {percent}%
+              {book.progress_percent != null ? `${PROGRESS_LABEL[book.reading_progress]} · ${book.progress_percent}%` : PROGRESS_LABEL[book.reading_progress]}
             </Text>
           </View>
         </View>
       </View>
     </Card>
-  );
-}
-
-/** Books typed in by hand have no book page, so their shelf is changed here. */
-function CustomBookDialog({
-  book,
-  onClose,
-  onChanged,
-  onRemoved,
-}: {
-  book: LibraryItem | null;
-  onClose: () => void;
-  onChanged: (book: LibraryItem) => void;
-  onRemoved: (id: number) => void;
-}) {
-  const t = useTheme();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (!book) return null;
-
-  async function run(action: () => Promise<void>) {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (e) {
-      setError(errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Dialog
-      open
-      title={book.book_name}
-      description={book.authors.join(", ") || undefined}
-      onClose={() => (busy ? undefined : onClose())}
-      actions={
-        <>
-          <Button
-            variant="ghost"
-            icon="trash"
-            disabled={busy}
-            onPress={() =>
-              run(async () => {
-                await removeFromLibrary(book.id);
-                onRemoved(book.id);
-                onClose();
-              })
-            }
-          >
-            Remove
-          </Button>
-          <Button variant="outline" disabled={busy} onPress={onClose}>
-            Done
-          </Button>
-        </>
-      }
-    >
-      <Tabs
-        fullWidth
-        items={(["want", "reading", "finished"] as Shelf[]).map((s) => ({
-          value: s,
-          // "Want to read" doesn't fit three across in a dialog.
-          label: s === "want" ? "To read" : SHELF_LABEL[s],
-        }))}
-        value={shelfOf(book.reading_progress)}
-        onChange={(s) =>
-          run(async () =>
-            onChanged(
-              await updateLibraryEntry(
-                book.id,
-                progressFor(s as Shelf, book.reading_progress),
-              ),
-            ),
-          )
-        }
-      />
-      {error ? <Text color={t.colors.danger}>{error}</Text> : null}
-    </Dialog>
   );
 }
 
@@ -217,9 +138,11 @@ export default function LibraryScreen() {
   const [items, setItems] = useCachedState<LibraryItem[] | null>("/library", null);
   const [openScans, setOpenScans] = useState<ScanSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("all");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const tab: Tab = ["all", "favourites", "reading", "want", "finished", "digital"].includes(params.tab ?? "") ? params.tab as Tab : "all";
   const [gridWidth, setGridWidth] = useState(0);
-  const [editing, setEditing] = useState<LibraryItem | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
   const [askingClear, setAskingClear] = useState(false);
   const [clearing, setClearing] = useState(false);
 
@@ -263,23 +186,36 @@ export default function LibraryScreen() {
   }
 
   function open(book: LibraryItem) {
-    const id = workId(book);
-    if (id) router.push(`/book/${id}`);
-    else setEditing(book);
+    setSelected((id) => id === book.id ? null : book.id);
+  }
+
+  async function change(action: () => Promise<LibraryItem | void>) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await action();
+      if (updated) setItems((all) => all?.map((book) => book.id === updated.id ? updated : book) ?? null);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   const current = items?.find((b) => shelfOf(b.reading_progress) === "reading");
   const count = (s: Tab) =>
     (items ?? []).filter((b) =>
-      s === "digital" ? b.digital : shelfOf(b.reading_progress) === s,
+      s === "favourites" ? b.favourite : s === "digital" ? b.digital : shelfOf(b.reading_progress) === s,
     ).length;
   const shown = (items ?? []).filter(
     (b) =>
       tab === "all" ||
-      (tab === "digital" ? b.digital : shelfOf(b.reading_progress) === tab),
+      (tab === "favourites" ? b.favourite : tab === "digital" ? b.digital : shelfOf(b.reading_progress) === tab),
   );
   const tabs = [
     { value: "all", label: "All" },
+    { value: "favourites", label: "Favourites", count: count("favourites") },
     { value: "reading", label: "Reading", count: count("reading") },
     { value: "want", label: "Want to read", count: count("want") },
     { value: "finished", label: "Finished", count: count("finished") },
@@ -307,13 +243,19 @@ export default function LibraryScreen() {
             icon="search"
             label="Add a book"
             size="sm"
-            onPress={() => router.push("/add-book")}
+            onPress={() => router.push("/scan?tab=manual")}
           />
           <IconButton
             icon="scan-line"
             label="Scan a shelf"
             size="sm"
             onPress={() => router.push("/scan")}
+          />
+          <IconButton
+            icon="users"
+            label="Community"
+            size="sm"
+            onPress={() => router.push("/community")}
           />
           <IconButton
             icon="brain"
@@ -398,7 +340,7 @@ export default function LibraryScreen() {
             <Button
               variant="outline"
               icon="plus"
-              onPress={() => router.push("/add-book")}
+              onPress={() => router.push("/scan?tab=manual")}
             >
               Add one by hand
             </Button>
@@ -407,7 +349,18 @@ export default function LibraryScreen() {
       ) : (
         <>
           {current ? (
-            <CurrentlyReading book={current} onPress={() => open(current)} />
+            <CurrentlyReading
+              book={current}
+              onPress={() => {
+                // Its book page; a book added by hand has none, so show its options in the grid.
+                const id = workId(current);
+                if (id) router.push(`/book/${id}`);
+                else {
+                  router.setParams({ tab: "all" });
+                  open(current);
+                }
+              }}
+            />
           ) : null}
 
           <View
@@ -432,7 +385,7 @@ export default function LibraryScreen() {
               variant="underline"
               items={tabs}
               value={tab}
-              onChange={(v) => setTab(v as Tab)}
+              onChange={(v) => { router.setParams({ tab: v }); setSelected(null); }}
             />
           </ScrollView>
 
@@ -448,33 +401,87 @@ export default function LibraryScreen() {
           >
             {coverWidth > 0 &&
               shown.map((book) => (
-                <Pressable
-                  key={book.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${book.book_name}`}
-                  onPress={() => open(book)}
-                  style={{ width: coverWidth, gap: 8 }}
-                >
-                  <BookCover
-                    width={coverWidth}
-                    title={book.book_name}
-                    author={book.authors[0]}
-                    src={book.cover_url ?? undefined}
-                    tone={book.custom ? "paper" : toneOf(book.book_name)}
-                  />
-                  <Text
-                    variant="label"
-                    numberOfLines={2}
-                    style={{ fontSize: 13, lineHeight: 16 }}
-                  >
-                    {book.book_name}
-                  </Text>
-                </Pressable>
+                <View key={book.id} style={{ width: coverWidth, gap: 8 }}>
+                  <View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Manage ${book.book_name}`}
+                      accessibilityState={{ expanded: selected === book.id }}
+                      onPress={() => open(book)}
+                    >
+                      <BookCover
+                        width={coverWidth}
+                        title={book.book_name}
+                        author={book.authors[0]}
+                        src={book.cover_url ?? undefined}
+                        tone={book.custom ? "paper" : toneOf(book.book_name)}
+                      />
+                    </Pressable>
+                    {selected === book.id ? (
+                      // A column, so nothing overlaps on a phone-sized cover: delete and pin on top,
+                      // buy in the middle, shelves at the bottom. Tapping the dark area closes it.
+                      <View style={{ position: "absolute", inset: 0, padding: 6, justifyContent: "space-between", backgroundColor: "rgba(0,0,0,0.62)", borderRadius: 5 }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`Close options for ${book.book_name}`} onPress={() => setSelected(null)} style={{ position: "absolute", inset: 0 }} />
+                        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                          <IconButton
+                            icon="trash"
+                            label={`Remove ${book.book_name}`}
+                            size="sm"
+                            disabled={busy}
+                            onPress={() => change(async () => {
+                              await removeFromLibrary(book.id);
+                              setItems((all) => all?.filter((item) => item.id !== book.id) ?? null);
+                              setSelected(null);
+                            })}
+                          />
+                          <IconButton
+                            icon={book.favourite ? "pin-off" : "pin"}
+                            label={book.favourite ? `Unpin ${book.book_name}` : `Pin ${book.book_name}`}
+                            size="sm"
+                            disabled={busy}
+                            onPress={() => change(() => setFavourite(book.id, !book.favourite))}
+                          />
+                        </View>
+                        <View style={{ alignItems: "center" }} pointerEvents="box-none">
+                          {workId(book) ? (
+                            coverWidth < 140 ? (
+                              <IconButton icon="shopping-bag" label={`Buy ${book.book_name}`} size="sm" onPress={() => router.push(`/book/${workId(book)}`)} style={{ alignSelf: "center" }} />
+                            ) : (
+                              <Button size="sm" variant="outline" icon="shopping-bag" onPress={() => router.push(`/book/${workId(book)}`)}>Buy</Button>
+                            )
+                          ) : (
+                            <Text color="onBrand" variant="bodySm" align="center">Added by hand</Text>
+                          )}
+                        </View>
+                        <View style={{ flexDirection: "row", gap: 2 }}>
+                          {(["want", "reading", "finished"] as Shelf[]).map((shelf) => (
+                            <Pressable
+                              key={shelf}
+                              accessibilityRole="button"
+                              accessibilityLabel={SHELF_LABEL[shelf]}
+                              accessibilityState={{ selected: shelfOf(book.reading_progress) === shelf, disabled: busy }}
+                              disabled={busy}
+                              onPress={() => change(() => updateLibraryEntry(book.id, progressFor(shelf, book.reading_progress)))}
+                              style={{ flex: 1, minHeight: 44, paddingVertical: 6, borderRadius: 6, alignItems: "center", justifyContent: "center", gap: 3, backgroundColor: shelfOf(book.reading_progress) === shelf ? t.palette.moss[600] : "rgba(0,0,0,0.45)" }}
+                            >
+                              <Icon name={shelf === "want" ? "bookmark" : shelf === "reading" ? "book-open" : "check"} size={16} color={t.colors.text.onBrand} />
+                              <Text color="onBrand" style={{ fontSize: coverWidth < 140 ? 9 : 12, lineHeight: 14 }}>
+                                {shelf === "want" ? "To read" : shelf === "finished" ? "Done" : "Reading"}
+                              </Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      </View>
+                    ) : book.favourite ? <View pointerEvents="none" style={{ position: "absolute", top: 6, right: 6 }}><View style={{ backgroundColor: t.colors.surface.card, borderRadius: 12, padding: 6 }}><Icon name="pin" size={14} /></View></View> : null}
+                  </View>
+                  <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 16 }}>{book.book_name}</Text>
+
+                </View>
               ))}
           </View>
           {shown.length === 0 ? (
             <Text color="muted" style={{ marginTop: 8 }}>
-              Nothing on this shelf yet.
+              {tab === "favourites" ? "No favourites yet. Open All and tap a cover to pin a book." : "Nothing on this shelf yet."}
             </Text>
           ) : null}
         </>
@@ -492,7 +499,7 @@ export default function LibraryScreen() {
           <Button
             size="sm"
             icon="book-open"
-            onPress={() => router.push("/add-book")}
+            onPress={() => router.push("/scan?tab=manual")}
           >
             Book
           </Button>
@@ -544,20 +551,6 @@ export default function LibraryScreen() {
           Covers from Open Library
         </Text>
       </View>
-
-      <CustomBookDialog
-        book={editing}
-        onClose={() => setEditing(null)}
-        onChanged={(book) => {
-          setEditing(book);
-          setItems(
-            (all) => all?.map((b) => (b.id === book.id ? book : b)) ?? null,
-          );
-        }}
-        onRemoved={(id) =>
-          setItems((all) => all?.filter((b) => b.id !== id) ?? null)
-        }
-      />
 
       <Dialog
         open={askingClear}

@@ -14,7 +14,10 @@ import { useCachedState } from "@/useCachedState";
 import {
   addToLibrary,
   getBookPage,
+  searchBooks,
+  saveBook,
   removeFromLibrary,
+  setReadingProgress,
   updateLibraryEntry,
   type BookPage,
   type BuyLink,
@@ -25,6 +28,7 @@ import {
   shelfOf,
   type Shelf,
 } from "@/library/shelves";
+import { ProgressEditor } from "@/library/ProgressEditor";
 import {
   Badge,
   BookCover,
@@ -80,11 +84,20 @@ export default function BookScreen() {
   const load = useCallback(async () => {
     setError(null);
     try {
+      if (id.startsWith("isbn-")) {
+        const isbn = id.slice(5);
+        const matches = await searchBooks(isbn);
+        const match = matches[0];
+        if (!match) throw new Error("We couldn’t find this book. Try searching by title or author.");
+        await saveBook(isbn, match.open_library_key);
+        router.replace({ pathname: "/book/[id]", params: { id: match.open_library_key.split("/").pop()! } });
+        return;
+      }
       await getBookPage(id);
     } catch (e) {
       setError(errorMessage(e));
     }
-  }, [id]);
+  }, [id, router]);
 
   useFocusEffect(useCallback(() => {
     void load();
@@ -275,6 +288,13 @@ export default function BookScreen() {
                 )
               }
             />
+            {shelfOf(entry.reading_progress) !== "finished" ? (
+              <ProgressEditor
+                entry={entry}
+                busy={busy}
+                onSet={(percent) => run(async () => setEntry(await setReadingProgress(entry.id, percent)))}
+              />
+            ) : null}
             <Button
               variant="ghost"
               size="sm"

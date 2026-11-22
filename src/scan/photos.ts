@@ -16,11 +16,11 @@ export type ShelfPhoto = UploadPhoto & { width: number; height: number };
 
 export class CameraPermissionError extends Error {}
 
-async function prepare(asset: ImagePicker.ImagePickerAsset): Promise<ShelfPhoto> {
+async function prepare(asset: ImagePicker.ImagePickerAsset, maxEdge = MAX_EDGE): Promise<ShelfPhoto> {
   const context = ImageManipulator.manipulate(asset.uri);
   const longEdge = Math.max(asset.width ?? 0, asset.height ?? 0);
-  if (longEdge > MAX_EDGE) {
-    const scale = MAX_EDGE / longEdge;
+  if (longEdge > maxEdge) {
+    const scale = maxEdge / longEdge;
     context.resize({ width: Math.round(asset.width * scale), height: Math.round(asset.height * scale) });
   }
   const image = await context.renderAsync();
@@ -37,8 +37,9 @@ export async function takePhoto(): Promise<ShelfPhoto | null> {
   return prepare(result.assets[0]);
 }
 
-/** Pick existing photos, up to `limit`. Resolves to an empty list when the user backs out. */
-export async function choosePhotos(limit: number): Promise<ShelfPhoto[]> {
+/** Pick existing photos, up to `limit`, at most `maxEdge` pixels on the long side. Resolves
+ * to an empty list when the user backs out. */
+export async function choosePhotos(limit: number, maxEdge = MAX_EDGE): Promise<ShelfPhoto[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ["images"],
     quality: 1,
@@ -47,5 +48,5 @@ export async function choosePhotos(limit: number): Promise<ShelfPhoto[]> {
     selectionLimit: limit,
   });
   if (result.canceled) return [];
-  return Promise.all(result.assets.slice(0, limit).map(prepare));
+  return Promise.all(result.assets.slice(0, limit).map((asset) => prepare(asset, maxEdge)));
 }

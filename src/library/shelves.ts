@@ -45,6 +45,18 @@ export function percentRead(progress: ReadingProgress): number {
   return PERCENT[progress];
 }
 
+type Progress = { reading_progress: ReadingProgress; progress_percent?: number | null };
+
+/** How far through, for a progress bar: the real percentage when known, else the stage's. */
+export function progressOf(item: Progress): number {
+  return item.progress_percent ?? PERCENT[item.reading_progress];
+}
+
+/** "42%" when the percentage is known, else the stage ("Halfway"). */
+export function progressText(item: Progress): string {
+  return item.progress_percent != null ? `${item.progress_percent}%` : PROGRESS_LABEL[item.reading_progress];
+}
+
 /** "/works/OL893414W" → "OL893414W", the id in a book page URL. */
 export function workId(
   item: Pick<LibraryItem, "open_library_key">,

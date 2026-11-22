@@ -157,7 +157,11 @@ export type LibraryItem = {
   custom: boolean;
   /** Imported from a digital library (Audible). */
   digital: boolean;
+  favourite: boolean;
   reading_progress: ReadingProgress;
+  /** How far through (0-100) when known, and from where: "manual" or e.g. "audible". */
+  progress_percent: number | null;
+  progress_source: string | null;
   added_at: string;
 };
 
@@ -237,6 +241,14 @@ export async function importAudible(): Promise<Scan> {
   return (await request("/audible/import", { method: "POST" })).json();
 }
 
+/** Shelf entries whose listening progress changed, and how many came from Audible. */
+export type AudibleSync = { updated: number; linked: number };
+
+/** Update how far through each imported audiobook you are; only ever moves progress forward. */
+export async function syncAudible(): Promise<AudibleSync> {
+  return (await request("/audible/sync", { method: "POST" })).json();
+}
+
 export async function cancelScan(id: string): Promise<Scan> {
   return (await request(`/scans/${id}/cancel`, { method: "POST" })).json();
 }
@@ -307,6 +319,12 @@ export async function addToLibrary(
   return response.json();
 }
 
+/** Your own percentage (0-100), which also sets the shelf; null clears it, letting a linked
+ * Audible account keep it up to date again. */
+export async function setReadingProgress(id: number, percent: number | null): Promise<LibraryItem> {
+  return (await request(`/library/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ progress_percent: percent }) })).json();
+}
+
 /** Move a book to another shelf. */
 export async function updateLibraryEntry(id: number, readingProgress: ReadingProgress): Promise<LibraryItem> {
   const response = await request(`/library/${id}`, {
@@ -355,6 +373,40 @@ export async function addCustomBook(bookName: string, author: string): Promise<L
 
 export async function removeFromLibrary(id: number): Promise<void> {
   await request(`/library/${id}`, { method: "DELETE" });
+}
+
+export type ProfileSettings = {
+  name: string;
+  username: string;
+  bio: string;
+  title: string;
+  avatar_tone: "moss" | "clay" | "ochre" | "slate" | "berry";
+  banner: string;
+  /** Friends see the book you are on only when this is on. */
+  share_reading: boolean;
+  photo: string | null;
+};
+
+export function getProfile(fresh = false): Promise<ProfileSettings> {
+  return read("/profile", fresh ? 0 : undefined);
+}
+
+export async function saveProfile(profile: Omit<ProfileSettings, "photo">): Promise<ProfileSettings> {
+  return (await request("/profile", { ...json(profile), method: "PUT" })).json();
+}
+
+export async function saveProfilePhoto(uri: string): Promise<ProfileSettings> {
+  const body = new FormData();
+  body.append("photo", await filePart({ uri, name: "avatar.jpg", type: "image/jpeg" }), "avatar.jpg");
+  return (await request("/profile/photo", { method: "PUT", body })).json();
+}
+
+export async function removeProfilePhoto(): Promise<void> {
+  await request("/profile/photo", { method: "DELETE" });
+}
+
+export async function setFavourite(id: number, favourite: boolean): Promise<LibraryItem> {
+  return (await request(`/library/${id}`, { ...json({ favourite }), method: "PATCH" })).json();
 }
 
 // --- Trivia ---------------------------------------------------------------------------------
@@ -432,4 +484,142 @@ export async function answerTrivia(roundId: number, choice: number | null): Prom
 
 export async function getTriviaStandings(roundId: number): Promise<TriviaStandings> {
   return (await request(`/trivia/rounds/${roundId}/standings`)).json();
+}
+
+// --- Community ------------------------------------------------------------------------------
+// Readers follow each other (both ways = friends) and share posts. Photo paths come back
+// relative to the API; `apiAsset` makes them loadable.
+
+/** An API-relative path such as a photo's, as a full URL. */
+export function apiAsset(path: string | null | undefined): string | undefined {
+  return path ? `${API_URL}${path}` : undefined;
+}
+
+export type AvatarTone = ProfileSettings["avatar_tone"];
+
+export type Reader = {
+  id: string;
+  name: string;
+  username: string | null;
+  avatar_tone: AvatarTone;
+  photo: string | null;
+  /** You follow them / they follow you; both means friends. */
+  following: boolean;
+  follows_you: boolean;
+};
+
+export type Friend = Reader & {
+  /** They let friends see what they are reading. */
+  reading_shared: boolean;
+  reading: {
+    book_name: string;
+    authors: string[];
+    cover_url: string | null;
+    open_library_key: string | null;
+    reading_progress: ReadingProgress;
+    progress_percent: number | null;
+  } | null;
+};
+
+export type PostKind = "text" | "photo" | "book" | "passage" | "poll";
+
+export type CommunityPost = {
+  id: string;
+  author: Reader;
+  kind: PostKind;
+  text: string;
+  book: { open_library_key: string | null; book_name: string; authors: string[]; cover_url: string | null; first_publish_year: number | null } | null;
+  rating: number | null;
+  spoiler: boolean;
+  photos: { url: string; width: number; height: number }[];
+  poll: { options: { text: string; votes: number }[]; total: number; voted: number | null } | null;
+  likes: number;
+  liked: boolean;
+  comments: number;
+  latest_comment: { author: string; text: string } | null;
+  own: boolean;
+  created_at: string;
+};
+
+export type PostComment = {
+  id: string;
+  author: Reader;
+  text: string;
+  own: boolean;
+  can_delete: boolean;
+  created_at: string;
+  replies: PostComment[];
+};
+
+export type PostDraft = {
+  kind: PostKind;
+  text: string;
+  openLibraryKey?: string;
+  rating?: number;
+  spoiler?: boolean;
+  pollOptions?: string[];
+  photos?: UploadPhoto[];
+};
+
+/** Your posts and those of readers you follow, newest first; `q` searches everyone's. */
+export async function getFeed(options: { before?: string; q?: string } = {}): Promise<CommunityPost[]> {
+  const params = new URLSearchParams();
+  if (options.before) params.set("before", options.before);
+  if (options.q) params.set("q", options.q);
+  const query = params.toString();
+  return (await request(`/community/feed${query ? `?${query}` : ""}`)).json();
+}
+
+export async function createPost(draft: PostDraft): Promise<CommunityPost> {
+  const form = new FormData();
+  form.append("kind", draft.kind);
+  form.append("text", draft.text);
+  if (draft.openLibraryKey) form.append("open_library_key", draft.openLibraryKey);
+  if (draft.rating) form.append("rating", String(draft.rating));
+  if (draft.spoiler) form.append("spoiler", "true");
+  for (const option of draft.pollOptions ?? []) form.append("poll_options", option);
+  for (const photo of draft.photos ?? []) form.append("photos", await filePart(photo), photo.name);
+  return (await request("/community/posts", { method: "POST", body: form })).json();
+}
+
+export async function deletePost(id: string): Promise<void> {
+  await request(`/community/posts/${id}`, { method: "DELETE" });
+}
+
+export async function setLiked(id: string, liked: boolean): Promise<CommunityPost> {
+  return (await request(`/community/posts/${id}/like`, { method: liked ? "PUT" : "DELETE" })).json();
+}
+
+export async function votePoll(id: string, option: number): Promise<CommunityPost> {
+  return (await request(`/community/posts/${id}/vote`, { ...json({ option }), method: "PUT" })).json();
+}
+
+export async function getComments(postId: string): Promise<PostComment[]> {
+  return (await request(`/community/posts/${postId}/comments`)).json();
+}
+
+/** `parentId` replies to a comment; replies to replies join the same thread. */
+export async function addComment(postId: string, text: string, parentId?: string): Promise<PostComment> {
+  return (await request(`/community/posts/${postId}/comments`, json({ text, parent_id: parentId ?? null }))).json();
+}
+
+export async function deleteComment(id: string): Promise<void> {
+  await request(`/community/comments/${id}`, { method: "DELETE" });
+}
+
+/** Readers by name or username; without `q`, readers you might follow. */
+export async function findReaders(q?: string): Promise<Reader[]> {
+  return (await request(`/community/readers${q ? `?q=${encodeURIComponent(q)}` : ""}`)).json();
+}
+
+export async function getFollowing(): Promise<Reader[]> {
+  return (await request("/community/following")).json();
+}
+
+export async function getFriends(): Promise<Friend[]> {
+  return (await request("/community/friends")).json();
+}
+
+export async function setFollowing(userId: string, follow: boolean): Promise<Reader> {
+  return (await request(`/community/follows/${userId}`, { method: follow ? "PUT" : "DELETE" })).json();
 }
