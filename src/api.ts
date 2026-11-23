@@ -353,12 +353,19 @@ export type BookPage = {
   subjects: string[];
   /** The user's shelf entry for this book, if it is in their library. */
   library_entry: LibraryItem | null;
+  /** The user's own stars for it (1-5), if they have rated it. */
+  my_rating: number | null;
   buy_links: BuyLink[];
 };
 
 /** A book page by Open Library work id ("OL893414W", without "/works/"). */
 export async function getBookPage(workId: string): Promise<BookPage> {
   return read(`/books/works/${encodeURIComponent(workId)}`);
+}
+
+/** The signed-in user's stars for a book (1-5), or null to take them back. */
+export async function rateBook(workId: string, rating: number | null): Promise<void> {
+  await request(`/books/works/${encodeURIComponent(workId)}/rating`, { ...json({ rating }), method: "PUT" });
 }
 
 /** Add a book Open Library doesn't have, from a typed title and author. */
@@ -622,4 +629,43 @@ export async function getFriends(): Promise<Friend[]> {
 
 export async function setFollowing(userId: string, follow: boolean): Promise<Reader> {
   return (await request(`/community/follows/${userId}`, { method: follow ? "PUT" : "DELETE" })).json();
+}
+
+// --- Recommendations ---
+
+/** The book of the reader's own that a pick is closest to. */
+export type PickReason = {
+  open_library_key: string;
+  book_name: string;
+  /** "loved": they rated it highly or pinned it. "shelf": it is in their library. "rated": they gave it stars without shelving it. */
+  kind: "loved" | "shelf" | "rated";
+};
+
+export type BookPick = Book & {
+  /** Predicted enjoyment, 0-100. Null on the most-liked list, which is the same for everyone. */
+  match: number | null;
+  reason: PickReason | null;
+};
+
+export type BookPicks = {
+  /** "personal": worked out from this reader's shelf. "popular": the most-liked books, because their shelf is too small to go on. */
+  mode: "personal" | "popular";
+  picks: BookPick[];
+};
+
+/** The path the home screen's picks are cached under. */
+export const PICKS_PATH = "/recommendations?limit=20";
+
+export async function listPicks(fresh = false): Promise<BookPicks> {
+  return read(PICKS_PATH, fresh ? 0 : undefined);
+}
+
+/** "Not for me": the book is never recommended to this reader again. `workId` is like "OL893414W". */
+export async function dismissPick(workId: string): Promise<void> {
+  await request(`/recommendations/dismissed/${workId}`, { method: "PUT" });
+}
+
+/** Forget every "Not for me". */
+export async function resetPicks(): Promise<void> {
+  await request("/recommendations/dismissed", { method: "DELETE" });
 }

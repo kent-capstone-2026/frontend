@@ -1,36 +1,104 @@
+/**
+ * Home: continue reading, then the reader's book picks.
+ *
+ * Design: design-system/ui_kits/app/HomeScreen.jsx
+ */
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { listLibrary, type LibraryItem } from "@/api";
+import { addToLibrary, dismissPick, listLibrary, listPicks, PICKS_PATH, resetPicks, type BookPick, type BookPicks, type LibraryItem } from "@/api";
 import { BookLink } from "@/library/BookLink";
 import { progressOf, progressText, shelfOf, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
 import { useCachedState } from "@/useCachedState";
-import { Avatar, Badge, BookCover, Button, Card, Dialog, Icon, IconButton, ProgressBar, Screen, Tag, Text, useBreakpoint, useTheme } from "@/ui";
+import { Avatar, Badge, BookCover, Button, Card, Dialog, Icon, IconButton, ProgressBar, Screen, Spinner, Text, useBreakpoint, useTheme } from "@/ui";
 
-const recommendations = [
-  { title: "The Secret History", author: "Donna Tartt", isbn: "9781400031702", match: 94, categories: ["Literary", "Classics"], reason: "you rated Rebecca 5 stars and Maya is reading it" },
-  { title: "Braiding Sweetgrass", author: "Robin Wall Kimmerer", isbn: "9781571313560", match: 92, categories: ["Nature"], reason: "you enjoy thoughtful stories about our connection to nature" },
-  { title: "Piranesi", author: "Susanna Clarke", isbn: "9781635575637", match: 90, categories: ["Literary"], reason: "you enjoy atmospheric worlds and Ines loved this one" },
-];
+function errorMessage(e: unknown) {
+  return e instanceof Error ? e.message : "Something went wrong";
+}
+
+function reasonText(pick: BookPick) {
+  if (!pick.reason) return "Popular with readers. Add a few books to your library for picks of your own.";
+  if (pick.reason.kind === "loved") return `Because you loved ${pick.reason.book_name}.`;
+  return pick.reason.kind === "rated" ? `Because you rated ${pick.reason.book_name}.` : `Because ${pick.reason.book_name} is on your shelf.`;
+}
+
+function whyText(pick: BookPick) {
+  if (pick.match === null || !pick.reason) {
+    return "These are the books readers liked most. Once your library has a few books we know, your picks are worked out from your own shelf, favourites and ratings.";
+  }
+  return `Readers whose shelves look like yours picked this one up, and we expect you to enjoy it about ${pick.match}%. Among your books it sits closest to ${pick.reason.book_name}.`;
+}
 
 export default function HomeScreen() {
   const t = useTheme();
   const { isPhone } = useBreakpoint();
   const router = useRouter();
   const { profile } = useProfile();
-  const [category, setCategory] = useState("For you");
-  const [saved, setSaved] = useState<string[]>([]);
-  const [dismissed, setDismissed] = useState<string[]>([]);
   const [why, setWhy] = useState(false);
-  const [dialog, setDialog] = useState<"notifications" | "offers" | null>(null);
-  const pick = recommendations.find((book) => !dismissed.includes(book.title) && (category === "For you" || book.categories.includes(category)));
+  const [notifications, setNotifications] = useState(false);
   const onBrand = t.colors.text.onBrand;
   // The same cached library the Library tab uses; the book shown is the one it calls current.
   const [library] = useCachedState<LibraryItem[] | null>("/library", null);
-  useFocusEffect(useCallback(() => { listLibrary().catch(() => undefined); }, []));
   const current = library?.find((book) => shelfOf(book.reading_progress) === "reading");
+
+  const [fetched] = useCachedState<BookPicks | null>(PICKS_PATH, null);
+  // Every button here changes what the server would pick next, and every change refetches the
+  // cached list. So from the first tap until the screen is opened again, the list on screen is
+  // held still and the books acted on are only taken out of it.
+  const [held, setHeld] = useState<BookPicks | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = useCallback((fresh = false) => {
+    setHeld(null);
+    setGone([]);
+    setSaved([]);
+    setChosen(null);
+    setWhy(false);
+    setError(null);
+    setLoadError(null);
+    listPicks(fresh).catch((e) => setLoadError(errorMessage(e)));
+  }, []);
+  useFocusEffect(useCallback(() => {
+    listLibrary().catch(() => undefined);
+    load();
+  }, [load]));
+
+  const picks = held ?? fetched;
+  const visible = picks?.picks.filter((book) => !gone.includes(book.open_library_key)) ?? [];
+  const pick = visible.find((book) => book.open_library_key === chosen) ?? visible[0];
+  const others = visible.filter((book) => book !== pick);
+  const personal = picks?.mode === "personal";
+
+  async function run(action: () => Promise<unknown>, done: () => void) {
+    setHeld((list) => list ?? fetched);
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      done();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const wantToRead = (book: BookPick) =>
+    run(() => addToLibrary(book.open_library_key, { readingProgress: "not_started" }), () => setSaved((keys) => [...keys, book.open_library_key]));
+  const notForMe = (book: BookPick) =>
+    run(() => dismissPick(workId(book) ?? book.open_library_key), () => {
+      setGone((keys) => [...keys, book.open_library_key]);
+      setChosen(null);
+      setWhy(false);
+    });
+  const bringBack = () => run(resetPicks, () => load(true));
 
   return (
     <Screen width="content" contentStyle={{ paddingBottom: 8 }}>
@@ -38,7 +106,7 @@ export default function HomeScreen() {
         <Text variant="h2" style={{ fontSize: 25 }}>Bookbinding</Text>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <IconButton icon="search" label="Search books" size="sm" onPress={() => router.navigate("/scan?tab=manual")} />
-          <IconButton icon="bell" label="Notifications" size="sm" onPress={() => setDialog("notifications")} />
+          <IconButton icon="bell" label="Notifications" size="sm" onPress={() => setNotifications(true)} />
           <Pressable accessibilityRole="button" accessibilityLabel="Profile" onPress={() => router.navigate("/profile")}>
             <Avatar name={profile.name} tone={profile.avatarTone} src={profile.photo} size={36} />
           </Pressable>
@@ -71,51 +139,64 @@ export default function HomeScreen() {
         </Pressable>
       ) : null}
 
-      <Text variant="eyebrow">Picked for you · today</Text>
-      <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 12 }}>Your next read</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 16 }}>
-        {["For you", "Nature", "Literary", "Classics"].map((name) => (
-          <Tag key={name} selected={category === name} icon={name === "For you" ? "sparkles" : name === "Nature" ? "leaf" : undefined} onPress={() => { setCategory(name); setWhy(false); }}>
-            {name}
-          </Tag>
-        ))}
-      </ScrollView>
+      <Text variant="eyebrow">{picks && !personal ? "Popular with readers" : "Picked for you · today"}</Text>
+      <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 16 }}>Your next read</Text>
 
-      {pick ? (
+      {!picks ? (
+        loadError ? (
+          <Card variant="outline">
+            <Text color={t.colors.danger}>{loadError}</Text>
+            <Button variant="ghost" size="sm" onPress={() => load(true)} style={{ marginTop: 8 }}>Try again</Button>
+          </Card>
+        ) : (
+          <Spinner label="Finding your picks" style={{ alignSelf: "center", marginTop: 40 }} />
+        )
+      ) : pick ? (
         <Card variant="brand" shape="leaf" padding={isPhone ? 18 : 24}>
           <View style={{ flexDirection: "row", gap: 16 }}>
-            <BookLink isbn={pick.isbn} title={pick.title}>
-              <BookCover title={pick.title} author={pick.author} isbn={pick.isbn} width={isPhone ? 112 : 160} />
+            <BookLink workId={workId(pick) ?? undefined} title={pick.book_name}>
+              <BookCover title={pick.book_name} author={pick.authors[0]} src={pick.cover_url ?? undefined} width={isPhone ? 112 : 160} />
             </BookLink>
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-              <Badge tone="ochre" variant="solid" icon="sparkles">{`${pick.match}% match`}</Badge>
-              <Text variant="h2" color={onBrand} style={{ fontSize: isPhone ? 25 : 32, lineHeight: isPhone ? 28 : 36, marginTop: 4 }}>{pick.title}</Text>
-              <Text variant="bodySm" color={t.palette.moss[100]}>{pick.author}</Text>
-              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
-                <Avatar name="Maya Okafor" size={22} tone="berry" style={{ borderWidth: 2, borderColor: t.palette.moss[100] }} />
-                <Avatar name="Leo Brandt" size={22} tone="slate" style={{ marginLeft: -8, borderWidth: 2, borderColor: t.palette.moss[100] }} />
-                <Text variant="bodySm" color={t.palette.moss[100]} style={{ fontSize: 11, marginLeft: 6, flexShrink: 1 }}>2 friends read this</Text>
-              </View>
+              {pick.match !== null ? (
+                <Badge tone="ochre" variant="solid" icon="sparkles">{`${pick.match}% match`}</Badge>
+              ) : (
+                <Badge tone="ochre" variant="solid" icon="trending-up">Popular</Badge>
+              )}
+              <Text variant="h2" color={onBrand} style={{ fontSize: isPhone ? 25 : 32, lineHeight: isPhone ? 28 : 36, marginTop: 4 }}>{pick.book_name}</Text>
+              <Text variant="bodySm" color={t.palette.moss[100]}>{pick.authors.join(", ")}</Text>
             </View>
           </View>
 
           <View style={{ flexDirection: "row", gap: 8, backgroundColor: "rgba(0,0,0,0.16)", borderRadius: t.radius.md, padding: 12, marginTop: 16 }}>
             <Icon name="git-branch" size={16} color={onBrand} style={{ marginTop: 2 }} />
-            <Text variant="bodySm" color={onBrand} style={{ flex: 1, lineHeight: 21 }}>Because {pick.reason}.</Text>
+            <Text variant="bodySm" color={onBrand} style={{ flex: 1, lineHeight: 21 }}>{reasonText(pick)}</Text>
           </View>
           {why ? (
-            <Text variant="bodySm" color={t.palette.moss[100]} style={{ marginTop: 12, lineHeight: 21 }}>
-              This sample pick combines your reading tastes, past ratings, and books your friends enjoyed.
-            </Text>
+            <Text variant="bodySm" color={t.palette.moss[100]} style={{ marginTop: 12, lineHeight: 21 }}>{whyText(pick)}</Text>
           ) : null}
+          {error ? <Text variant="bodySm" color={onBrand} style={{ marginTop: 12 }}>{error}</Text> : null}
           <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
-            <Button size="sm" variant="highlight" icon={saved.includes(pick.title) ? "check" : "bookmark-plus"} onPress={() => setSaved((current) => current.includes(pick.title) ? current : [...current, pick.title])} style={{ flex: 1, paddingHorizontal: 8 }}>
-              {saved.includes(pick.title) ? "On your list" : "Want to read"}
+            {saved.includes(pick.open_library_key) ? (
+              <Button size="sm" variant="outline" icon="check" disabled style={{ flex: 1, paddingHorizontal: 8 }}>On your list</Button>
+            ) : (
+              <Button size="sm" variant="highlight" icon="bookmark-plus" disabled={busy} onPress={() => wantToRead(pick)} style={{ flex: 1, paddingHorizontal: 8 }}>Want to read</Button>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              icon="shopping-bag"
+              onPress={() => {
+                const id = workId(pick);
+                if (id) router.push(`/book/${id}`);
+              }}
+              style={{ flex: 1 }}
+            >
+              Get it
             </Button>
-            <Button size="sm" variant="outline" icon="shopping-bag" onPress={() => setDialog("offers")} style={{ flex: 1 }}>Get it</Button>
           </View>
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 16 }}>
-            <Pressable accessibilityRole="button" onPress={() => { setDismissed((current) => [...current, pick.title]); setWhy(false); }} style={{ flexDirection: "row", gap: 6, alignItems: "center", minHeight: 28 }}>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => notForMe(pick)} style={{ flexDirection: "row", gap: 6, alignItems: "center", minHeight: 28 }}>
               <Icon name="thumbs-down" size={15} color={t.palette.moss[100]} />
               <Text variant="bodySm" color={t.palette.moss[100]}>Not for me</Text>
             </Pressable>
@@ -127,13 +208,44 @@ export default function HomeScreen() {
         </Card>
       ) : (
         <Card>
-          <Text variant="h3">All caught up</Text>
-          <Text color="muted" style={{ marginTop: 8 }}>Try another category or take another look at your picks.</Text>
-          <Button variant="ghost" onPress={() => setDismissed([])} style={{ marginTop: 12 }}>Reset picks</Button>
+          <Text variant="h3">{picks.picks.length ? "That's everything for now" : "No picks yet"}</Text>
+          <Text color="muted" style={{ marginTop: 8 }}>
+            {picks.picks.length ? "Ask for another round, or bring back the books you turned down." : "Add a few books to your library and your picks will show up here."}
+          </Text>
+          {error ? <Text variant="bodySm" color={t.colors.danger} style={{ marginTop: 8 }}>{error}</Text> : null}
+          <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+            <Button variant="outline" size="sm" disabled={busy} onPress={() => load(true)}>Show more picks</Button>
+            <Button variant="ghost" size="sm" disabled={busy} onPress={bringBack}>Reset picks</Button>
+          </View>
         </Card>
       )}
 
-      <Dialog open={dialog !== null} title={dialog === "notifications" ? "Notifications" : `Get ${pick?.title ?? "this book"}`} description={dialog === "notifications" ? "You’re all caught up. New reading updates will appear here." : "Buying and borrowing options will appear here."} onClose={() => setDialog(null)} actions={<Button variant="outline" onPress={() => setDialog(null)}>Close</Button>} />
+      {others.length ? (
+        <>
+          <Text variant="h3" style={{ marginTop: 28, marginBottom: 12 }}>{personal ? "More picks for you" : "More popular books"}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8 }}>
+            {others.map((book) => (
+              <Pressable
+                key={book.open_library_key}
+                accessibilityRole="button"
+                accessibilityLabel={`Show ${book.book_name}`}
+                onPress={() => {
+                  setChosen(book.open_library_key);
+                  setWhy(false);
+                  setError(null);
+                }}
+                style={{ width: 104, gap: 6 }}
+              >
+                <BookCover title={book.book_name} author={book.authors[0]} src={book.cover_url ?? undefined} width={104} />
+                <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 17 }}>{book.book_name}</Text>
+                <Text variant="bodySm" color="muted" numberOfLines={1} style={{ fontSize: 12 }}>{book.match !== null ? `${book.match}% match` : book.authors[0] ?? ""}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      <Dialog open={notifications} title="Notifications" description="You’re all caught up. New reading updates will appear here." onClose={() => setNotifications(false)} actions={<Button variant="outline" onPress={() => setNotifications(false)}>Close</Button>} />
     </Screen>
   );
 }

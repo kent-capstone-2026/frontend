@@ -14,6 +14,7 @@ import { useCachedState } from "@/useCachedState";
 import {
   addToLibrary,
   getBookPage,
+  rateBook,
   searchBooks,
   saveBook,
   removeFromLibrary,
@@ -22,6 +23,7 @@ import {
   type BookPage,
   type BuyLink,
 } from "@/api";
+import { Stars } from "@/library/Stars";
 import {
   progressFor,
   SHELF_LABEL,
@@ -241,6 +243,22 @@ export default function BookScreen() {
             </Badge>
           </View>
         ) : null}
+
+        <View style={{ alignItems: "center", gap: 6, marginTop: 18 }}>
+          <Stars
+            value={book.my_rating ?? 0}
+            size={26}
+            onChange={(stars) =>
+              run(async () => {
+                await rateBook(id, stars || null);
+                setBook({ ...book, my_rating: stars || null });
+              })
+            }
+          />
+          <Text variant="bodySm" color="muted">
+            {book.my_rating ? "Your rating" : "Tap a star to rate this book"}
+          </Text>
+        </View>
 
         {book.description ? (
           <Text style={{ marginTop: 20, fontSize: 15 }} numberOfLines={12}>
