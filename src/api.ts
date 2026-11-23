@@ -651,6 +651,10 @@ export type BookPicks = {
   /** "personal": worked out from this reader's shelf. "popular": the most-liked books, because their shelf is too small to go on. */
   mode: "personal" | "popular";
   picks: BookPick[];
+  /** How many books the reader has, how many of those we have reading data for, and how many we need before picks are personal. */
+  own: number;
+  known: number;
+  needed: number;
 };
 
 /** The path the home screen's picks are cached under. */

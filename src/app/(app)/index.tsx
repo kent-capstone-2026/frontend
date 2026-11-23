@@ -18,15 +18,24 @@ function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
 }
 
-function reasonText(pick: BookPick) {
-  if (!pick.reason) return "Popular with readers. Add a few books to your library for picks of your own.";
+/** Why the list is the popular one: the shelf is short, or it is long but made of books we have no reading data for. */
+function popularText(picks: BookPicks) {
+  if (picks.own > picks.known && picks.own >= picks.needed) {
+    return `Popular with readers. We have reading data for ${picks.known} of your ${picks.own} books so far, and picks of your own need ${picks.needed}.`;
+  }
+  return "Popular with readers. Add a few books to your library for picks of your own.";
+}
+
+function reasonText(pick: BookPick, picks: BookPicks) {
+  if (!pick.reason) return popularText(picks);
   if (pick.reason.kind === "loved") return `Because you loved ${pick.reason.book_name}.`;
   return pick.reason.kind === "rated" ? `Because you rated ${pick.reason.book_name}.` : `Because ${pick.reason.book_name} is on your shelf.`;
 }
 
-function whyText(pick: BookPick) {
+function whyText(pick: BookPick, picks: BookPicks) {
   if (pick.match === null || !pick.reason) {
-    return "These are the books readers liked most. Once your library has a few books we know, your picks are worked out from your own shelf, favourites and ratings.";
+    const known = picks.own > picks.known ? ` So far we have reading data for ${picks.known} of your ${picks.own} books.` : "";
+    return `These are the books readers liked most. Once your library has ${picks.needed || "a few"} books we have reading data for, your picks are worked out from your own shelf, favourites and ratings.${known}`;
   }
   return `Readers whose shelves look like yours picked this one up, and we expect you to enjoy it about ${pick.match}%. Among your books it sits closest to ${pick.reason.book_name}.`;
 }
@@ -170,10 +179,10 @@ export default function HomeScreen() {
 
           <View style={{ flexDirection: "row", gap: 8, backgroundColor: "rgba(0,0,0,0.16)", borderRadius: t.radius.md, padding: 12, marginTop: 16 }}>
             <Icon name="git-branch" size={16} color={onBrand} style={{ marginTop: 2 }} />
-            <Text variant="bodySm" color={onBrand} style={{ flex: 1, lineHeight: 21 }}>{reasonText(pick)}</Text>
+            <Text variant="bodySm" color={onBrand} style={{ flex: 1, lineHeight: 21 }}>{reasonText(pick, picks)}</Text>
           </View>
           {why ? (
-            <Text variant="bodySm" color={t.palette.moss[100]} style={{ marginTop: 12, lineHeight: 21 }}>{whyText(pick)}</Text>
+            <Text variant="bodySm" color={t.palette.moss[100]} style={{ marginTop: 12, lineHeight: 21 }}>{whyText(pick, picks)}</Text>
           ) : null}
           {error ? <Text variant="bodySm" color={onBrand} style={{ marginTop: 12 }}>{error}</Text> : null}
           <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
