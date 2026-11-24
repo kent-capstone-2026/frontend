@@ -7,7 +7,8 @@
  */
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Image, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   addComment,
@@ -731,9 +732,68 @@ function FeedCard({
   );
 }
 
-function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+type SheetProps = { visible: boolean; title: string; onClose: () => void; children: React.ReactNode };
+
+// iOS shows sheets the system way: a card that slides up, fills most of the screen and can be
+// swiped down to close. Android and the web have no such thing, so they get our own.
+const NATIVE_SHEET = Platform.OS === "ios";
+
+function Sheet(props: SheetProps) {
+  return NATIVE_SHEET ? <NativeSheet {...props} /> : <SlideUpSheet {...props} />;
+}
+
+/** How tall the on-screen keyboard is, 0 while it is hidden; changes in step with its animation. */
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    // Android only reports the keyboard once it has finished moving.
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", (e) => {
+      if (ios) Keyboard.scheduleLayoutAnimation(e);
+      setHeight(e.endCoordinates.height);
+    });
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", (e) => {
+      if (ios) Keyboard.scheduleLayoutAnimation(e);
+      setHeight(0);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
+}
+
+function NativeSheet({ visible, title, onClose, children }: SheetProps) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  // The sheet's bottom edge is the screen's, so padding it by the keyboard's height keeps
+  // everything in it above the keyboard.
+  const keyboard = useKeyboardHeight();
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: keyboard ? keyboard + 12 : Math.max(insets.bottom, 20), gap: 14, backgroundColor: t.colors.surface.card }}>
+        <View style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: t.colors.surface.sunken }} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Text variant="h2" style={{ flex: 1 }}>{title}</Text>
+          {keyboard ? (
+            <Button size="sm" variant="ghost" onPress={() => Keyboard.dismiss()}>
+              Done
+            </Button>
+          ) : null}
+          <IconButton icon="x" label={`Close ${title.toLowerCase()}`} variant="ghost" size="sm" onPress={onClose} />
+        </View>
+        {children}
+      </View>
+    </Modal>
+  );
+}
+
+function SlideUpSheet({ visible, title, onClose, children }: SheetProps) {
   const t = useTheme();
   const { height } = useWindowDimensions();
+  const keyboard = useKeyboardHeight();
   // The Modal's own "slide" animation moves its whole content, backdrop included. Instead the
   // backdrop fades while only the sheet slides, and the Modal stays mounted until it is down.
   const [mounted, setMounted] = useState(visible);
@@ -755,7 +815,9 @@ function Sheet({ visible, title, onClose, children }: { visible: boolean; title:
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose}>
       <Animated.View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: t.colors.surface.overlay, opacity: shown }} />
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      {/* An Android modal covers the whole screen and is not resized for the keyboard, so the
+          sheet is pushed up by the keyboard's height here. The web needs nothing. */}
+      <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === "android"} style={{ flex: 1, justifyContent: "flex-end" }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} onPress={onClose} style={{ flex: 1 }} />
         <Animated.View
           style={{
@@ -769,13 +831,18 @@ function Sheet({ visible, title, onClose, children }: { visible: boolean; title:
             transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
           }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text variant="h2">{title}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Text variant="h2" style={{ flex: 1 }}>{title}</Text>
+            {keyboard ? (
+              <Button size="sm" variant="ghost" onPress={() => Keyboard.dismiss()}>
+                Done
+              </Button>
+            ) : null}
             <IconButton icon="x" label={`Close ${title.toLowerCase()}`} variant="ghost" size="sm" onPress={onClose} />
           </View>
           {children}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -857,7 +924,7 @@ function ComposerModal({ kind: initialKind, onClose, onPublished }: { kind: Post
 
   return (
     <Sheet visible={initialKind !== null} title="Create a post" onClose={onClose}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
+      <ScrollView style={NATIVE_SHEET ? { flex: 1 } : undefined} keyboardShouldPersistTaps="handled" keyboardDismissMode={NATIVE_SHEET ? "interactive" : "on-drag"} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 4 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(Object.keys(kindLabels) as PostKind[]).map((k) => (
             <Button key={k} size="sm" variant={k === kind ? "primary" : "outline"} onPress={() => setKind(k)}>
@@ -1064,7 +1131,7 @@ function CommentsModal({
 
   return (
     <Sheet visible={post !== null} title={`${count} comment${count === 1 ? "" : "s"}`} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={NATIVE_SHEET ? { flex: 1 } : { maxHeight: 380 }} contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled" keyboardDismissMode={NATIVE_SHEET ? "interactive" : "on-drag"}>
         {threads === null ? (
           <Spinner label="Loading comments" />
         ) : threads.length === 0 ? (
