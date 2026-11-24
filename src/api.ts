@@ -1,3 +1,4 @@
+import { File as LocalFile } from "expo-file-system";
 import { Platform } from "react-native";
 import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
 
@@ -175,8 +176,10 @@ async function filePart(photo: UploadPhoto): Promise<Blob> {
     const blob = await (await fetch(photo.uri)).blob();
     return new File([blob], photo.name, { type: photo.type });
   }
-  // React Native's FormData takes a {uri, name, type} object where a Blob would go.
-  return { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob;
+  // Expo's fetch builds the upload itself and does not accept React Native's {uri, name, type}
+  // file parts ("Unsupported FormDataPart implementation"). It takes anything that has a name,
+  // a type and a bytes() method, so the file is read from disk when the request is sent.
+  return { name: photo.name, type: photo.type, bytes: () => new LocalFile(photo.uri).bytes() } as unknown as Blob;
 }
 
 /** Upload shelf photos; the scan comes back queued and is read by the worker. */
@@ -196,7 +199,7 @@ export async function listScans(): Promise<ScanSummary[]> {
 }
 
 // --- Audible -----------------------------------------------------------------------------------
-// The account is linked by signing in on Amazon's own page; the API registers Bookbinder as an
+// The account is linked by signing in on Amazon's own page; the API registers Bookbinding as an
 // Audible device on the account and keeps the tokens. An import is a scan with source "audible".
 
 export type AudibleCountry = { code: string; name: string };
