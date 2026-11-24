@@ -1,5 +1,5 @@
 /**
- * UI kit gallery — renders every component in the Bettereads UI library with its variants.
+ * UI kit gallery — renders every component in the Bookbinding UI library with its variants.
  * Open /ui-kit on web (bun run web) or navigate to it from a dev build to check changes visually.
  * Not a product screen; safe to leave out of navigation.
  */
@@ -79,7 +79,7 @@ export default function UiKitScreen() {
         </View>
 
         <View style={{ gap: 6 }}>
-          <Text variant="eyebrow">Bettereads · UI kit</Text>
+          <Text variant="eyebrow">Bookbinding · UI kit</Text>
           <Text variant="h1">Every component, every variant</Text>
           <Text color="muted">A sunlit reading nook: paper, moss, terracotta, old spines.</Text>
         </View>

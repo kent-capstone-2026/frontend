@@ -1,4 +1,4 @@
-# Bettereads mobile app — UI kit
+# Bookbinding mobile app — UI kit
 
 Click-through recreation of the core iOS app (390×844). Open `index.html`.
 

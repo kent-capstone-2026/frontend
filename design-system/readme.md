@@ -1,6 +1,6 @@
-# Bettereads Design System
+# Bookbinding Design System
 
-Bettereads is a bookworm app. Revenue comes from affiliate referrals: every book page links out to third-party retailers (physical, ebook, audio). Scan a single book every time you start or finish it, or photograph a whole physical bookshelf to build your digital library in one go. Readers form **bookworm groups** (public or private), get matched to groups via **Looking for a group**, follow **verified bookstores and authors** who run large communities, play **daily games and trivia**, and compete with friends. Think of it as a social network for bookworms.
+Bookbinding is a bookworm app. Revenue comes from affiliate referrals: every book page links out to third-party retailers (physical, ebook, audio). Scan a single book every time you start or finish it, or photograph a whole physical bookshelf to build your digital library in one go. Readers form **bookworm groups** (public or private), get matched to groups via **Looking for a group**, follow **verified bookstores and authors** who run large communities, play **daily games and trivia**, and compete with friends. Think of it as a social network for bookworms.
 
 **Product surfaces**
 - **Mobile app (iOS/Android)** — the core product: library, shelf scanning, groups, daily trivia. Recreated in `ui_kits/app/`.
@@ -52,7 +52,7 @@ Each has `<Name>.jsx`, `<Name>.d.ts` (props), `<Name>.prompt.md` (usage). Consum
 - **Numbers are specific:** "p. 311 of 502", "Closes in 6h", "+120 points". Use numerals, not words.
 - **Errors & empty states** are calm and helpful, never blame: "Not quite — it was Rebecca." / "Scans will sync later." / "Untick anything that isn't yours."
 - **Celebration** is short: "Correct! +96", "Perfect round!" — exclamation marks only for wins.
-- **Buying (affiliate):** every book page offers purchase links. Label buttons with the price, not "Buy now". Always show the disclosure: "Bettereads earns a small commission when you buy through these links, at no extra cost to you." Show indie options (Bookshop.org, Libro.fm) and free library borrowing alongside the big retailers; never push hard.
+- **Buying (affiliate):** every book page offers purchase links. Label buttons with the price, not "Buy now". Always show the disclosure: "Bookbinding earns a small commission when you buy through these links, at no extra cost to you." Show indie options (Bookshop.org, Libro.fm) and free library borrowing alongside the big retailers; never push hard.
 - **Emoji:** not used in UI copy. Icons carry meaning instead. (Users' own group names/messages may contain emoji.)
 
 Examples: "Your shelf, read aloud." · "Got a new shelf? Snap it and we'll add every spine." · "Good light helps. Tilted books are fine." · "Leave Sunday Readers? Your points stay on this week's board."
@@ -100,7 +100,7 @@ Examples: "Your shelf, read aloud." · "Got a new shelf? Snap it and we'll add e
 - **Style rules:** outline only, never filled or duotone. Icons are ink or inherit the surrounding text color; color them (clay flame, ochre sparkles) only for reward/status meaning.
 - **Core glyphs:** `library`, `book-open`, `scan-line`, `camera`, `users`, `trophy`, `flame` (streaks), `sparkles` (points), `timer`, `brain` (trivia), `leaf`, `bookmark`, `search`, `check`, `x`.
 - **Emoji:** not used. **Unicode as icons:** only ▲/▼ for leaderboard deltas.
-- **Logo:** none supplied. Wherever a mark is needed, the name **Bettereads** is set in Young Serif (ink on paper, or paper on moss). Do not invent a logo — please provide one.
+- **Logo:** none supplied. Wherever a mark is needed, the name **Bookbinding** is set in Young Serif (ink on paper, or paper on moss). Do not invent a logo — please provide one.
 
 ---
 

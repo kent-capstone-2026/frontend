@@ -1,9 +1,9 @@
 /**
- * Bettereads UI — React Native component library ported from the Claude Design system
+ * Bookbinding UI — React Native component library ported from the Claude Design system
  * (design-system/ in this repo). Import everything from "@/ui".
  */
 export * from './theme';
-export { useBettereadsFonts, fontAssets } from './fonts';
+export { useBookbindingFonts, fontAssets } from './fonts';
 export { useBreakpoint, useResponsive, type BreakpointInfo } from './hooks/useBreakpoint';
 
 // Layout

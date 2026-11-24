@@ -1,3 +1,4 @@
+import { File as LocalFile } from "expo-file-system";
 import { Platform } from "react-native";
 import { API_URL, getAccessToken, refreshSession } from "@/auth/session";
 
@@ -175,8 +176,10 @@ async function filePart(photo: UploadPhoto): Promise<Blob> {
     const blob = await (await fetch(photo.uri)).blob();
     return new File([blob], photo.name, { type: photo.type });
   }
-  // React Native's FormData takes a {uri, name, type} object where a Blob would go.
-  return { uri: photo.uri, name: photo.name, type: photo.type } as unknown as Blob;
+  // Expo's fetch builds the upload itself and does not accept React Native's {uri, name, type}
+  // file parts ("Unsupported FormDataPart implementation"). It takes anything that has a name,
+  // a type and a bytes() method, so the file is read from disk when the request is sent.
+  return { name: photo.name, type: photo.type, bytes: () => new LocalFile(photo.uri).bytes() } as unknown as Blob;
 }
 
 /** Upload shelf photos; the scan comes back queued and is read by the worker. */
@@ -196,7 +199,7 @@ export async function listScans(): Promise<ScanSummary[]> {
 }
 
 // --- Audible -----------------------------------------------------------------------------------
-// The account is linked by signing in on Amazon's own page; the API registers Bookbinder as an
+// The account is linked by signing in on Amazon's own page; the API registers Bookbinding as an
 // Audible device on the account and keeps the tokens. An import is a scan with source "audible".
 
 export type AudibleCountry = { code: string; name: string };
@@ -353,12 +356,19 @@ export type BookPage = {
   subjects: string[];
   /** The user's shelf entry for this book, if it is in their library. */
   library_entry: LibraryItem | null;
+  /** The user's own stars for it (1-5), if they have rated it. */
+  my_rating: number | null;
   buy_links: BuyLink[];
 };
 
 /** A book page by Open Library work id ("OL893414W", without "/works/"). */
 export async function getBookPage(workId: string): Promise<BookPage> {
   return read(`/books/works/${encodeURIComponent(workId)}`);
+}
+
+/** The signed-in user's stars for a book (1-5), or null to take them back. */
+export async function rateBook(workId: string, rating: number | null): Promise<void> {
+  await request(`/books/works/${encodeURIComponent(workId)}/rating`, { ...json({ rating }), method: "PUT" });
 }
 
 /** Add a book Open Library doesn't have, from a typed title and author. */
@@ -622,4 +632,47 @@ export async function getFriends(): Promise<Friend[]> {
 
 export async function setFollowing(userId: string, follow: boolean): Promise<Reader> {
   return (await request(`/community/follows/${userId}`, { method: follow ? "PUT" : "DELETE" })).json();
+}
+
+// --- Recommendations ---
+
+/** The book of the reader's own that a pick is closest to. */
+export type PickReason = {
+  open_library_key: string;
+  book_name: string;
+  /** "loved": they rated it highly or pinned it. "shelf": it is in their library. "rated": they gave it stars without shelving it. */
+  kind: "loved" | "shelf" | "rated";
+};
+
+export type BookPick = Book & {
+  /** Predicted enjoyment, 0-100. Null on the most-liked list, which is the same for everyone. */
+  match: number | null;
+  reason: PickReason | null;
+};
+
+export type BookPicks = {
+  /** "personal": worked out from this reader's shelf. "popular": the most-liked books, because their shelf is too small to go on. */
+  mode: "personal" | "popular";
+  picks: BookPick[];
+  /** How many books the reader has, how many of those we have reading data for, and how many we need before picks are personal. */
+  own: number;
+  known: number;
+  needed: number;
+};
+
+/** The path the home screen's picks are cached under. */
+export const PICKS_PATH = "/recommendations?limit=20";
+
+export async function listPicks(fresh = false): Promise<BookPicks> {
+  return read(PICKS_PATH, fresh ? 0 : undefined);
+}
+
+/** "Not for me": the book is never recommended to this reader again. `workId` is like "OL893414W". */
+export async function dismissPick(workId: string): Promise<void> {
+  await request(`/recommendations/dismissed/${workId}`, { method: "PUT" });
+}
+
+/** Forget every "Not for me". */
+export async function resetPicks(): Promise<void> {
+  await request("/recommendations/dismissed", { method: "DELETE" });
 }

@@ -54,7 +54,7 @@ export default function SignInScreen() {
   return (
     <Screen width="narrow" center keyboard>
       <View style={{ gap: 8, marginBottom: 28 }}>
-        <Text variant="eyebrow">Bettereads</Text>
+        <Text variant="eyebrow">Bookbinding</Text>
         <Text variant="display" style={{ fontSize: 40, lineHeight: 44 }}>
           Your shelf, read aloud.
         </Text>

@@ -1,6 +1,6 @@
 # frontend
 
-Expo (React Native) app for Bettereads. UI components live in `src/ui` (see its README);
+Expo (React Native) app for Bookbinding. UI components live in `src/ui` (see its README);
 the design source is in `design-system/`.
 
 ## Run

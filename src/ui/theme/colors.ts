@@ -1,5 +1,5 @@
 /**
- * Bettereads colour tokens — ported from design-system/tokens/colors.css.
+ * Bookbinding colour tokens — ported from design-system/tokens/colors.css.
  * Palette = raw scales; `colors` = semantic aliases screens and components should use.
  * Warm neutrals only: there is no pure grey or pure black anywhere in the system.
  */
