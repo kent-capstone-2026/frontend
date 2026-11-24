@@ -91,7 +91,7 @@ function ProfileScreen({ profile, setProfile, appearance, setAppearance, books, 
       <SettingsRow icon="life-buoy" label="Help & feedback" onClick={() => {}} />
       <SettingsRow icon="log-out" label="Sign out" danger onClick={() => {}} last />
     </SettingsGroup>
-    <div style={{ textAlign: 'center', marginTop: 18, font: 'var(--fw-medium) 11px/1 var(--font-mono)', color: 'var(--text-subtle)' }}>Bettereads 2.4.0</div>
+    <div style={{ textAlign: 'center', marginTop: 18, font: 'var(--fw-medium) 11px/1 var(--font-mono)', color: 'var(--text-subtle)' }}>Bookbinding 2.4.0</div>
   </ProfilePage>;
 }
 function EditLook({ profile, setProfile, books, onBack }) {

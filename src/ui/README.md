@@ -1,6 +1,6 @@
-# Bettereads UI
+# Bookbinding UI
 
-React Native port of the **Bettereads Design System** (Claude Design project
+React Native port of the **Bookbinding Design System** (Claude Design project
 `https://claude.ai/design/p/bb270bed-95ec-409c-a787-7925f20b8de1`). The web/HTML source of truth is
 checked in at [`design-system/`](../../design-system/readme.md) — read its `readme.md` for voice, visual
 foundations and iconography rules before building screens.
@@ -20,7 +20,7 @@ import { Button, Card, Text, useTheme } from "@/ui";
 | Path | What |
 |---|---|
 | `theme/` | Tokens: `colors` (palette + semantic), `spacing` (4px scale, radii, leaf corners), `typography` (fonts, sizes, type roles), `effects` (shadows, stamps, grain, glass), `motion` (durations, easings). `index.ts` bundles them into `theme`, with `ThemeProvider` / `useTheme()`. |
-| `fonts.ts` | `useBettereadsFonts()` — loads Young Serif, Bricolage Grotesque and IBM Plex Mono (Google Fonts substitutes; the design ships no licensed files). Called once in `app/_layout.tsx`. |
+| `fonts.ts` | `useBookbindingFonts()` — loads Young Serif, Bricolage Grotesque and IBM Plex Mono (Google Fonts substitutes; the design ships no licensed files). Called once in `app/_layout.tsx`. |
 | `components/` | One file per component, grouped like the design: `actions/`, `display/`, `forms/`, `game/`, `navigation/`, `overlays/`, plus `typography/Text`. |
 | `index.ts` | Barrel — import from `@/ui`. |
 

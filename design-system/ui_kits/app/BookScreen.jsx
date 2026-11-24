@@ -72,7 +72,7 @@ function BookScreen({ book, onClose, onWant, saved, onBuy }) {
           </div>)}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 14, font: 'var(--type-body-sm)', fontSize: 12, color: 'var(--text-muted)' }}>
-          <BrIcon name="info" size={14} style={{ marginTop: 2 }} /><span>Bettereads earns a small commission when you buy through these links, at no extra cost to you. Prices are set by each retailer.</span>
+          <BrIcon name="info" size={14} style={{ marginTop: 2 }} /><span>Bookbinding earns a small commission when you buy through these links, at no extra cost to you. Prices are set by each retailer.</span>
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: 'var(--radius-lg)', background: 'var(--surface-sunken)' }}>

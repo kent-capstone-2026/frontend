@@ -31,7 +31,7 @@ async function prepare(asset: ImagePicker.ImagePickerAsset, maxEdge = MAX_EDGE):
 /** Open the camera. Resolves to null when the user backs out. */
 export async function takePhoto(): Promise<ShelfPhoto | null> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) throw new CameraPermissionError("Bettereads needs camera access to photograph your shelf. You can allow it in Settings.");
+  if (!permission.granted) throw new CameraPermissionError("Bookbinding needs camera access to photograph your shelf. You can allow it in Settings.");
   const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 1, exif: false });
   if (result.canceled || result.assets.length === 0) return null;
   return prepare(result.assets[0]);

@@ -1,4 +1,4 @@
-Renders a Lucide icon (via CDN mask) tinted with currentColor — use for every glyph in Bettereads UI.
+Renders a Lucide icon (via CDN mask) tinted with currentColor — use for every glyph in Bookbinding UI.
 ```jsx
 <Icon name="book-open" size={20} />
 <Icon name="flame" color="var(--clay-500)" label="Streak" />

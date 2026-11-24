@@ -138,7 +138,7 @@ export default function AudibleScreen() {
         <Text variant="eyebrow">Add books</Text>
         <Text variant="h1">Audible</Text>
         <Text color="muted" style={{ marginTop: 6 }}>
-          Bring your audiobook library onto your shelf. You sign in on Amazon's page; Bookbinder is registered on your account as an Audible device
+          Bring your audiobook library onto your shelf. You sign in on Amazon's page; Bookbinding is registered on your account as an Audible device
           and reads the list of titles you own.
         </Text>
       </View>

@@ -14,7 +14,7 @@ function HomeScreen({ saved, onWant, onPlay, played, onOpenLibrary, profile, onO
   const isSaved = pick && saved.includes(pick.title);
   return <div style={{ flex: 1, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', padding: '6px 20px 28px' }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-      <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--bark-900)' }}>Bettereads</div>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--bark-900)' }}>Bookbinding</div>
       <div style={{ display: 'flex', gap: 8 }}><IconButton icon="search" label="Search" size="sm" /><IconButton icon="bell" label="Notifications" size="sm" /><button aria-label="Profile" onClick={onOpenProfile} style={{ padding: 0, border: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%' }}><Avatar name={profile.name} tone={profile.avatarTone} size={36} /></button></div>
     </div>
     <div onClick={onOpenLibrary} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 'var(--radius-lg)', background: 'var(--surface-card)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}>

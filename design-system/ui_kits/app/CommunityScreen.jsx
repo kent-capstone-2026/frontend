@@ -158,7 +158,7 @@ function CommunityScreen({ myPosts, onPost: addPost, onOpenGroup, onWant, saved,
     </div>}
 
     {section === 'following' && <div>
-      <div style={{ font: 'var(--type-body-sm)', color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}><Verified size={14} /><span>Verified authors and bookstores. Checked by the Bettereads team.</span></div>
+      <div style={{ font: 'var(--type-body-sm)', color: 'var(--text-muted)', display: 'flex', gap: 8, alignItems: 'center', marginBottom: 14 }}><Verified size={14} /><span>Verified authors and bookstores. Checked by the Bookbinding team.</span></div>
       {D.pages.filter((p) => following.includes(p.id)).length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 10 }}>
         {D.pages.filter((p) => following.includes(p.id)).map((p) => <div key={p.id} onClick={() => openPage(p.id)} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, borderRadius: 'var(--radius-lg)', background: 'var(--surface-card)', boxShadow: 'var(--shadow-sm)', cursor: 'pointer' }}>
           <PageAvatar page={p} size={48} />

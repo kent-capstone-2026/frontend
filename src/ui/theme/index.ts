@@ -1,5 +1,5 @@
 /**
- * Bettereads theme — one object with every token, plus a provider/hook so screens and components
+ * Bookbinding theme — one object with every token, plus a provider/hook so screens and components
  * read tokens from context (which keeps the door open for accent overrides or a dark theme later).
  *
  * `useTheme()` works without a provider: it returns the default theme.

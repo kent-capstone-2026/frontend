@@ -478,7 +478,7 @@ export default function BookScreen() {
               color="muted"
               style={{ flex: 1, fontSize: 12 }}
             >
-              Bettereads may earn a small commission when you buy through these
+              Bookbinding may earn a small commission when you buy through these
               links, at no extra cost to you. Prices are set by each retailer.
             </Text>
           </View>

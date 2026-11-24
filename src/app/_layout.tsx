@@ -6,7 +6,7 @@ import "../global.css";
 
 import { AuthProvider, useAuth } from "@/auth/AuthContext";
 import { Screen, Spinner } from "@/ui";
-import { useBettereadsFonts } from "@/ui/fonts";
+import { useBookbindingFonts } from "@/ui/fonts";
 
 // Hold the splash screen until the brand fonts are ready and the stored session has
 // been checked, so nothing flashes in a system font or on the wrong screen.
@@ -16,7 +16,7 @@ SplashScreen.preventAutoHideAsync();
 WebBrowser.maybeCompleteAuthSession();
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useBettereadsFonts();
+  const [fontsLoaded, fontError] = useBookbindingFonts();
   return (
     <AuthProvider>
       <RootNavigator fontsReady={fontsLoaded || !!fontError} />
@@ -36,7 +36,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   if (!ready) {
     return (
       <Screen center scroll={false}>
-        <Spinner size="lg" style={{ alignSelf: "center" }} accessibilityLabel="Loading Bettereads" />
+        <Spinner size="lg" style={{ alignSelf: "center" }} accessibilityLabel="Loading Bookbinding" />
       </Screen>
     );
   }

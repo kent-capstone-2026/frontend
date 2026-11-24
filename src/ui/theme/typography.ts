@@ -1,7 +1,7 @@
 /**
  * Type tokens — ported from design-system/tokens/typography.css.
  *
- * Fonts (Google Fonts substitutes, loaded by `useBettereadsFonts()` in `ui/fonts.ts`):
+ * Fonts (Google Fonts substitutes, loaded by `useBookbindingFonts()` in `ui/fonts.ts`):
  *  - display: Young Serif — headlines, book titles, big numbers. Single weight, never bold.
  *  - body:    Bricolage Grotesque — UI text; 400 body, 600 labels/buttons.
  *  - mono:    IBM Plex Mono — eyebrows (11px, uppercase, +0.08em), scores, timers, page counts.

@@ -49,7 +49,7 @@ export function AmazonLogin({ url, onRedirect, onCancel, busy, error }: AmazonLo
       </Card>
       {error ? <Text color="danger">{error}</Text> : null}
       <Text variant="bodySm" color="muted">
-        You are signing in on Amazon's own page. Bookbinder is added to your Amazon account as an Audible device and can be removed there, or by
+        You are signing in on Amazon's own page. Bookbinding is added to your Amazon account as an Audible device and can be removed there, or by
         disconnecting here.
       </Text>
       <Button variant="ghost" style={{ alignSelf: "flex-start" }} onPress={onCancel}>

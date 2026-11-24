@@ -1,9 +1,9 @@
 /**
- * Font loading for the Bettereads UI library.
+ * Font loading for the Bookbinding UI library.
  *
  * The design system ships no licensed font files, so it uses Google Fonts substitutes:
  * Young Serif (display), Bricolage Grotesque (body/UI) and IBM Plex Mono (eyebrows, numerals).
- * Call `useBettereadsFonts()` once in the root layout and keep the splash screen up until it returns true.
+ * Call `useBookbindingFonts()` once in the root layout and keep the splash screen up until it returns true.
  * When licensed brand fonts arrive, swap the entries here and the family names in `theme/typography.ts`.
  */
 import { useFonts } from 'expo-font';
@@ -33,6 +33,6 @@ export const fontAssets = {
 };
 
 /** Returns `[loaded, error]` like expo-font's `useFonts`. */
-export function useBettereadsFonts() {
+export function useBookbindingFonts() {
   return useFonts(fontAssets);
 }
