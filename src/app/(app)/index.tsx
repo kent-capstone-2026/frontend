@@ -19,6 +19,14 @@ function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
 }
 
+/** "Good evening, Ada": by the clock on the reader's own device. */
+function greeting(name: string) {
+  const hour = new Date().getHours();
+  const time = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const first = name.trim().split(/\s+/)[0];
+  return first ? `${time}, ${first}` : time;
+}
+
 /** Why the list is the popular one: the shelf is short, or it is long but made of books we have no reading data for. */
 function popularText(picks: BookPicks) {
   if (picks.own > picks.known && picks.own >= picks.needed) {
@@ -123,6 +131,11 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <View style={{ marginBottom: 20 }}>
+        <Text variant="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</Text>
+        <Text variant="h2" style={{ fontSize: 26, lineHeight: 32 }}>{greeting(profile.name)}</Text>
+      </View>
+
       {current ? (
         <Pressable
           accessibilityRole="link"
@@ -150,7 +163,7 @@ export default function HomeScreen() {
       ) : null}
 
       <Text variant="eyebrow">{picks && !personal ? "Popular with readers" : "Picked for you · today"}</Text>
-      <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 16 }}>Your next read</Text>
+      <Text variant="h3" style={{ marginBottom: 14 }}>Your next read</Text>
 
       {!picks ? (
         loadError ? (
