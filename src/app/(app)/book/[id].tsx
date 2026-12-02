@@ -24,6 +24,7 @@ import {
   type BuyLink,
 } from "@/api";
 import { Stars } from "@/library/Stars";
+import { Markdown } from "@/library/Markdown";
 import { useGoBack } from "@/navigation/useGoBack";
 import {
   progressFor,
@@ -262,9 +263,9 @@ export default function BookScreen() {
         </View>
 
         {book.description ? (
-          <Text style={{ marginTop: 20, fontSize: 15 }} numberOfLines={12}>
-            {book.description}
-          </Text>
+          <View style={{ marginTop: 20 }}>
+            <Markdown text={book.description} />
+          </View>
         ) : null}
 
         {book.subjects.length > 0 ? (
