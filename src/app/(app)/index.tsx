@@ -1,5 +1,5 @@
 /**
- * Home: continue reading, the reader's book picks, then New York Times best sellers.
+ * Home: continue reading, the reader's book picks, then lists to discover books from.
  *
  * Design: design-system/ui_kits/app/HomeScreen.jsx
  */
@@ -8,7 +8,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { addToLibrary, dismissPick, listLibrary, listPicks, PICKS_PATH, resetPicks, type BookPick, type BookPicks, type LibraryItem } from "@/api";
-import { Bestsellers } from "@/home/Bestsellers";
+import { Discover } from "@/home/Discover";
 import { BookLink } from "@/library/BookLink";
 import { progressOf, progressText, shelfOf, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
@@ -255,7 +255,7 @@ export default function HomeScreen() {
         </>
       ) : null}
 
-      <Bestsellers />
+      <Discover />
 
       <Dialog open={notifications} title="Notifications" description="You’re all caught up. New reading updates will appear here." onClose={() => setNotifications(false)} actions={<Button variant="outline" onPress={() => setNotifications(false)}>Close</Button>} />
     </Screen>

@@ -677,49 +677,37 @@ export async function resetPicks(): Promise<void> {
   await request("/recommendations/dismissed", { method: "DELETE" });
 }
 
-// --- New York Times best sellers ----------------------------------------------------------
+// --- Discover: book lists for the home screen -----------------------------------------------
 
-export type Bestseller = {
+export type DiscoverBook = {
   rank: number;
-  /** The rank a week ago; null for a new entry. */
-  rank_last_week: number | null;
-  weeks_on_list: number;
+  /** "/works/OL…W": opens its book page. */
+  open_library_key: string;
   title: string;
-  author: string;
-  description: string | null;
+  authors: string[];
+  first_publish_year: number | null;
   cover_url: string | null;
-  isbn13: string | null;
-  publisher: string | null;
 };
 
-export type BestsellerList = { slug: string; name: string; books: Bestseller[] };
+export type DiscoverList = { slug: string; name: string; books: DiscoverBook[]; attribution: string };
 
-export type Bestsellers = {
-  published_date: string | null;
-  lists: BestsellerList[];
-  /** The credit The New York Times asks for wherever its data is shown. */
-  attribution: string;
-};
+export type Discover = { lists: { slug: string; name: string }[]; attribution: string };
 
-/** The path the home screen's best sellers are cached under. */
-export const BESTSELLERS_PATH = "/bestsellers";
-// The lists change once a week, so an hour-old copy is as good as a fresh one.
-const BESTSELLERS_MAX_AGE = 60 * 60 * 1000;
+/** The path the home screen's list of lists is cached under. */
+export const DISCOVER_PATH = "/discover";
+// The server keeps each list for hours; an hour-old copy here is as good as a fresh one.
+const DISCOVER_MAX_AGE = 60 * 60 * 1000;
+/** How many books a list shows on the home screen; "See all" shows the rest. */
+export const HOME_LIST_SIZE = 10;
 
-export async function listBestsellers(): Promise<Bestsellers> {
-  return read(BESTSELLERS_PATH, BESTSELLERS_MAX_AGE);
+export function discoverListPath(slug: string, limit?: number): string {
+  return `/discover/${encodeURIComponent(slug)}${limit ? `?limit=${limit}` : ""}`;
 }
 
-export async function getBestsellerList(slug: string): Promise<BestsellerList> {
-  return read(`/bestsellers/${encodeURIComponent(slug)}`, BESTSELLERS_MAX_AGE);
+export async function listDiscover(): Promise<Discover> {
+  return read(DISCOVER_PATH, DISCOVER_MAX_AGE);
 }
 
-/** Find a best seller on Open Library (importing it) so it can open on its book page. */
-export async function openBestseller(book: Bestseller): Promise<{ open_library_key: string }> {
-  const response = await request("/bestsellers/open", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ isbn13: book.isbn13, title: book.title, author: book.author }),
-  });
-  return response.json();
+export async function getDiscoverList(slug: string, limit?: number): Promise<DiscoverList> {
+  return read(discoverListPath(slug, limit), DISCOVER_MAX_AGE);
 }
