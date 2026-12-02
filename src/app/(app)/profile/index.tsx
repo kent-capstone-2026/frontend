@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { listLibrary, type LibraryItem } from "@/api";
+import { useAuth } from "@/auth/AuthContext";
 import { useCachedState } from "@/useCachedState";
 import { workId } from "@/library/shelves";
 import { FavouritesCarousel } from "@/profile/FavouritesCarousel";
@@ -20,6 +21,8 @@ export default function ProfileScreen() {
   const [coverWidth, setCoverWidth] = useState(88);
   const [items] = useCachedState<LibraryItem[] | null>("/library", null);
   const [error, setError] = useState<string | null>(null);
+  const { signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
   useEffect(() => { listLibrary().catch((e: Error) => setError(e.message)); }, []);
   const pinned = (items ?? []).filter((book) => book.favourite);
 
@@ -68,6 +71,23 @@ export default function ProfileScreen() {
         {pinned.length === 0 ? <Text color="muted">Choose your favourite books to pin them here.</Text> : null}
       </View>
       {error ? <Text color="danger">{error}</Text> : null}
+      {/* Signing out swaps this whole screen for the sign-in page, so there is nothing to reset on success. */}
+      <Button
+        variant="outline"
+        icon="log-out"
+        fullWidth
+        loading={signingOut}
+        onPress={() => {
+          setSigningOut(true);
+          signOut().catch((e: Error) => {
+            setError(e.message);
+            setSigningOut(false);
+          });
+        }}
+        style={{ marginTop: 32 }}
+      >
+        Sign out
+      </Button>
     </Screen>
   );
 }
