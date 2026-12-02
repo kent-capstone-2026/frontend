@@ -676,3 +676,54 @@ export async function dismissPick(workId: string): Promise<void> {
 export async function resetPicks(): Promise<void> {
   await request("/recommendations/dismissed", { method: "DELETE" });
 }
+
+// --- Discover: best seller charts for the home screen ---------------------------------------
+
+/** A book on one of Apple Books' charts. It has no Open Library key until it is opened. */
+export type ChartBook = {
+  /** Apple's id; `getChartBookWork` turns it into a book page. */
+  id: string;
+  /** Its place among the current books on its chart, 1 first. */
+  rank: number;
+  title: string;
+  author: string;
+  cover_url: string | null;
+  summary: string | null;
+  /** "2026-12-01" */
+  release_date: string | null;
+  /** Out within the last two weeks. */
+  new: boolean;
+  /** Apple's own, narrower genre: "Historical Mysteries". */
+  genre: string | null;
+};
+
+export type ChartShelf = { slug: string; name: string; books: ChartBook[] };
+
+export type Discover = {
+  /** This week's and last week's releases that are already selling. */
+  new_releases: ChartBook[];
+  top: ChartBook[];
+  genres: ChartShelf[];
+  attribution: string;
+};
+
+export type ChartList = ChartShelf & { attribution: string };
+
+/** The path the home screen's discover feed is cached under. */
+export const DISCOVER_PATH = "/discover";
+// The server refetches the charts every few hours; a half-hour-old copy here is as good.
+const DISCOVER_MAX_AGE = 30 * 60 * 1000;
+
+export async function getDiscover(): Promise<Discover> {
+  return read(DISCOVER_PATH, DISCOVER_MAX_AGE);
+}
+
+export async function getChartList(slug: string): Promise<ChartList> {
+  return read(`/discover/${encodeURIComponent(slug)}`, DISCOVER_MAX_AGE);
+}
+
+/** The Open Library work for a chart book (imported on the way), so its book page can open.
+ *  Fails for a book Open Library doesn't list yet, which is common in its release week. */
+export async function getChartBookWork(id: string): Promise<{ open_library_key: string }> {
+  return (await request(`/discover/books/${encodeURIComponent(id)}/work`)).json();
+}

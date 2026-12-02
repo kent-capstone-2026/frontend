@@ -1,5 +1,6 @@
 /**
- * Home: continue reading, then the reader's book picks.
+ * Home: a greeting, continue reading, the reader's book picks, then the feed (new releases,
+ * best sellers, today's trivia and community, genre charts).
  *
  * Design: design-system/ui_kits/app/HomeScreen.jsx
  */
@@ -8,6 +9,7 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { addToLibrary, dismissPick, listLibrary, listPicks, PICKS_PATH, resetPicks, type BookPick, type BookPicks, type LibraryItem } from "@/api";
+import { HomeFeed } from "@/home/HomeFeed";
 import { BookLink } from "@/library/BookLink";
 import { progressOf, progressText, shelfOf, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
@@ -16,6 +18,14 @@ import { Avatar, Badge, BookCover, Button, Card, Dialog, Icon, IconButton, Progr
 
 function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Something went wrong";
+}
+
+/** "Good evening, Ada": by the clock on the reader's own device. */
+function greeting(name: string) {
+  const hour = new Date().getHours();
+  const time = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const first = name.trim().split(/\s+/)[0];
+  return first ? `${time}, ${first}` : time;
 }
 
 /** Why the list is the popular one: the shelf is short, or it is long but made of books we have no reading data for. */
@@ -122,6 +132,11 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <View style={{ marginBottom: 20 }}>
+        <Text variant="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</Text>
+        <Text variant="h2" style={{ fontSize: 26, lineHeight: 32 }}>{greeting(profile.name)}</Text>
+      </View>
+
       {current ? (
         <Pressable
           accessibilityRole="link"
@@ -149,7 +164,7 @@ export default function HomeScreen() {
       ) : null}
 
       <Text variant="eyebrow">{picks && !personal ? "Popular with readers" : "Picked for you · today"}</Text>
-      <Text variant="h1" style={{ fontSize: 34, lineHeight: 40, marginBottom: 16 }}>Your next read</Text>
+      <Text variant="h3" style={{ marginBottom: 14 }}>Your next read</Text>
 
       {!picks ? (
         loadError ? (
@@ -253,6 +268,8 @@ export default function HomeScreen() {
           </ScrollView>
         </>
       ) : null}
+
+      <HomeFeed />
 
       <Dialog open={notifications} title="Notifications" description="You’re all caught up. New reading updates will appear here." onClose={() => setNotifications(false)} actions={<Button variant="outline" onPress={() => setNotifications(false)}>Close</Button>} />
     </Screen>

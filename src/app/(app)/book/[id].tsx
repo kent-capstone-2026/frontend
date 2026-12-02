@@ -25,6 +25,7 @@ import {
 } from "@/api";
 import { Stars } from "@/library/Stars";
 import { Markdown } from "@/library/Markdown";
+import { useGoBack } from "@/navigation/useGoBack";
 import {
   progressFor,
   SHELF_LABEL,
@@ -118,8 +119,7 @@ export default function BookScreen() {
     }
   }
 
-  const back = () =>
-    router.canGoBack() ? router.back() : router.replace("/library");
+  const back = useGoBack();
 
   if (!book) {
     return (
@@ -157,7 +157,8 @@ export default function BookScreen() {
     if (sharing.current) return;
     sharing.current = true;
     setShareMessage(null);
-    const url = `https://openlibrary.org${book.open_library_key}`;
+    // A best seller Open Library doesn't list yet has no page there; share where to find it.
+    const url = book.open_library_key.startsWith("/works/OL") ? `https://openlibrary.org${book.open_library_key}` : book.buy_links[0]?.url ?? "";
     try {
       if (Platform.OS === "web") {
         await navigator.clipboard.writeText(url);
