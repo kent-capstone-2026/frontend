@@ -5,7 +5,7 @@
  *
  * Design: design-system/ui_kits/app/CommunityScreen.jsx
  */
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, Image, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -86,7 +86,7 @@ function actionOf(post: CommunityPost) {
 }
 
 /** Alert.alert has no buttons on web, so ask there with the browser's own dialog. */
-function confirmAction(title: string, message: string, action: string): Promise<boolean> {
+export function confirmAction(title: string, message: string, action: string): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(window.confirm(`${title}\n\n${message}`));
   return new Promise((resolve) =>
     Alert.alert(
@@ -109,6 +109,7 @@ function commentSummary(threads: PostComment[]) {
 }
 
 export default function CommunityScreen() {
+  const router = useRouter();
   const t = useTheme();
   const [section, setSection] = useState<CommunitySection>("feed");
 
@@ -370,6 +371,7 @@ export default function CommunityScreen() {
                     onSave={() => save(post)}
                     onVote={(option) => vote(post, option)}
                     onDelete={() => remove(post)}
+                    onAuthor={() => router.push(post.own ? "/profile" : { pathname: "/profile/[id]", params: { id: post.author.id } })}
                   />
                 ))
               )}
@@ -630,7 +632,7 @@ function Poll({ poll, onVote }: { poll: NonNullable<CommunityPost["poll"]>; onVo
   );
 }
 
-function FeedCard({
+export function FeedCard({
   post,
   saved,
   onLike,
@@ -638,6 +640,9 @@ function FeedCard({
   onSave,
   onVote,
   onDelete,
+  onPin,
+  onAuthor,
+  showPinned = false,
 }: {
   post: CommunityPost;
   saved: boolean;
@@ -646,6 +651,12 @@ function FeedCard({
   onSave: () => void;
   onVote: (option: number) => void;
   onDelete: () => void;
+  /** Pin or unpin it on your profile; only offered for your own posts. */
+  onPin?: () => void;
+  /** Open the author's profile from their name or picture. */
+  onAuthor?: () => void;
+  /** Mark pinned posts, as a profile does; the feed doesn't. */
+  showPinned?: boolean;
 }) {
   const t = useTheme();
   const [revealed, setRevealed] = useState(false);
@@ -655,17 +666,34 @@ function FeedCard({
 
   return (
     <Card padding={16} style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <ReaderAvatar reader={post.author} size={36} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodySm" numberOfLines={1}>
-            <Text variant="label">{post.own ? "You" : post.author.name}</Text>
-            <Text variant="bodySm" color="muted"> {actionOf(post)}</Text>
-          </Text>
-          <Text variant="eyebrow" color="subtle" style={{ marginTop: 2, textTransform: "none", letterSpacing: 0 }}>
-            {timeAgo(post.created_at)}
-          </Text>
+      {showPinned && post.pinned ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: -4 }}>
+          <Icon name="pin" size={13} color={t.colors.text.muted} />
+          <Text variant="eyebrow">Pinned</Text>
         </View>
+      ) : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Pressable
+          accessibilityRole={onAuthor ? "link" : undefined}
+          accessibilityLabel={onAuthor ? `Open ${post.own ? "your" : `${post.author.name}'s`} profile` : undefined}
+          disabled={!onAuthor}
+          onPress={onAuthor}
+          style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}
+        >
+          <ReaderAvatar reader={post.author} size={36} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="bodySm" numberOfLines={1}>
+              <Text variant="label">{post.own ? "You" : post.author.name}</Text>
+              <Text variant="bodySm" color="muted"> {actionOf(post)}</Text>
+            </Text>
+            <Text variant="eyebrow" color="subtle" style={{ marginTop: 2, textTransform: "none", letterSpacing: 0 }}>
+              {timeAgo(post.created_at)}
+            </Text>
+          </View>
+        </Pressable>
+        {post.own && onPin ? (
+          <IconButton icon={post.pinned ? "pin-off" : "pin"} label={post.pinned ? "Unpin from profile" : "Pin to profile"} variant="ghost" size="sm" onPress={onPin} />
+        ) : null}
         {post.own ? <IconButton icon="trash" label="Delete post" variant="ghost" size="sm" onPress={onDelete} /> : null}
       </View>
 
@@ -1039,7 +1067,7 @@ function ComposerModal({ kind: initialKind, onClose, onPublished }: { kind: Post
   );
 }
 
-function CommentsModal({
+export function CommentsModal({
   post,
   onClose,
   onChanged,

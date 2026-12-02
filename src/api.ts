@@ -548,6 +548,8 @@ export type CommunityPost = {
   comments: number;
   latest_comment: { author: string; text: string } | null;
   own: boolean;
+  /** Pinned to the top of the author's profile. */
+  pinned: boolean;
   created_at: string;
 };
 
@@ -590,6 +592,45 @@ export async function createPost(draft: PostDraft): Promise<CommunityPost> {
   for (const option of draft.pollOptions ?? []) form.append("poll_options", option);
   for (const photo of draft.photos ?? []) form.append("photos", await filePart(photo), photo.name);
   return (await request("/community/posts", { method: "POST", body: form })).json();
+}
+
+/** What a reader is reading, as profiles and friends lists show it. */
+export type ReadingNow = NonNullable<Friend["reading"]>;
+
+export type ReaderProfile = {
+  reader: Reader;
+  bio: string;
+  title: string;
+  banner: string;
+  is_me: boolean;
+  /** Their current book: always on your own profile, and on friends' when they share it. */
+  reading: ReadingNow | null;
+  /** This calendar year's goal; `target` is null until they set one. */
+  goal: { year: number; target: number | null; finished: number };
+  /** Pinned first, most recently pinned on top; then the newest of the rest. */
+  pinned: CommunityPost[];
+  posts: CommunityPost[];
+  post_count: number;
+};
+
+/** A reader's profile; "me" for your own. */
+export async function getReaderProfile(id: string): Promise<ReaderProfile> {
+  return (await request(`/community/profiles/${encodeURIComponent(id)}`)).json();
+}
+
+/** More of a reader's posts, newest first; pinned ones are on the profile already. */
+export async function getReaderPosts(id: string, before?: string): Promise<CommunityPost[]> {
+  return (await request(`/community/profiles/${encodeURIComponent(id)}/posts${before ? `?before=${before}` : ""}`)).json();
+}
+
+/** Pin your post to the top of your profile (up to three), or unpin it. */
+export async function setPinned(id: string, pinned: boolean): Promise<CommunityPost> {
+  return (await request(`/community/posts/${id}/pin`, { method: pinned ? "PUT" : "DELETE" })).json();
+}
+
+/** This year's reading goal: books to finish, or null to clear it. */
+export async function setReadingGoal(target: number | null): Promise<void> {
+  await request("/profile/goal", { ...json({ target }), method: "PUT" });
 }
 
 export async function deletePost(id: string): Promise<void> {

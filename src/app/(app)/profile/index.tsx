@@ -1,14 +1,15 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { listLibrary, type LibraryItem } from "@/api";
+import { getReaderProfile, listLibrary, type LibraryItem, type ReaderProfile } from "@/api";
 import { useAuth } from "@/auth/AuthContext";
 import { useCachedState } from "@/useCachedState";
 import { workId } from "@/library/shelves";
 import { FavouritesCarousel } from "@/profile/FavouritesCarousel";
 import { TutorialHint } from "@/tutorial/TutorialHint";
 import { useTutorialHint } from "@/tutorial/useTutorialHint";
+import { ProfileActivity } from "@/profile/ProfileActivity";
 import { ProfileCard } from "@/profile/ProfileCard";
 import { useProfile } from "@/profile/ProfileContext";
 import { BookCover, Button, IconButton, Screen, Spinner, Text, useBreakpoint } from "@/ui";
@@ -24,6 +25,12 @@ export default function ProfileScreen() {
   const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   useEffect(() => { listLibrary().catch((e: Error) => setError(e.message)); }, []);
+  // The book you're on, your reading goal and your posts.
+  const [activity, setActivity] = useState<ReaderProfile | null>(null);
+  const loadActivity = useCallback(() => {
+    getReaderProfile("me").then(setActivity, (e: Error) => setError(e.message));
+  }, []);
+  useFocusEffect(loadActivity);
   const pinned = (items ?? []).filter((book) => book.favourite);
 
   const rowWidth = Math.max(columnWidth, Math.min(width - gutter * 2, 1120, pinned.length * (coverWidth + 12) + 12));
@@ -70,6 +77,7 @@ export default function ProfileScreen() {
         </View>
         {pinned.length === 0 ? <Text color="muted">Choose your favourite books to pin them here.</Text> : null}
       </View>
+      {activity ? <ProfileActivity profile={activity} onChange={loadActivity} /> : <Spinner label="Loading your posts" style={{ alignSelf: "center", marginTop: 24 }} />}
       {error ? <Text color="danger">{error}</Text> : null}
       {/* Signing out swaps this whole screen for the sign-in page, so there is nothing to reset on success. */}
       <Button
