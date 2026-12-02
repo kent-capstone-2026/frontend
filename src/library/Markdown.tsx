@@ -1,82 +1,124 @@
 /**
- * Renders the markdown Open Library writes book descriptions in (parsed by markdown.ts):
- * paragraphs, headings, lists, quotes, rules, **bold**, *italic* and links, in the design
- * system's type. Deliberately small: descriptions don't use tables, images or code, and this
- * way there's no dependency to keep up to date. Long text collapses behind "Read more".
+ * Renders a book description written in markdown (parsed by parseMarkdown.ts, which uses
+ * `marked`) in the design system's type: paragraphs, headings, nested lists, quotes, rules,
+ * **bold**, *italic*, `code` and links. Long text collapses behind "Read more".
  */
 import * as WebBrowser from "expo-web-browser";
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, View, type StyleProp, type TextStyle } from "react-native";
 
 import { Text, useTheme } from "@/ui";
 
-import { linkTarget, parseBlocks, parseInline, type Inline } from "./markdown";
+import { blockLength, linkTarget, parseMarkdown, type Block, type Inline } from "./parseMarkdown";
 
-type InlineStyle = { link: string; bold: string };
+/** About this many characters show before "Read more"; a first paragraph longer than that is cut to COLLAPSED_LINES. */
+const COLLAPSED_LENGTH = 600;
+const COLLAPSED_LINES = 9;
 
-function renderInline(nodes: Inline[], t: InlineStyle, key: string): ReactNode[] {
+type Look = { link: string; bold: string; mono: string; codeBackground: string; rule: string; quote: string; body: StyleProp<TextStyle> };
+
+function renderInline(nodes: Inline[], look: Look, key: string): ReactNode[] {
   return nodes.map((node, i) => {
     const k = `${key}.${i}`;
-    if (node.kind === "text") return node.text;
-    if (node.kind === "link") {
-      const url = linkTarget(node.url);
-      return (
-        <Text key={k} accessibilityRole="link" onPress={url ? () => WebBrowser.openBrowserAsync(url) : undefined} style={{ color: t.link, textDecorationLine: "underline" }}>
-          {renderInline(node.children, t, k)}
-        </Text>
-      );
+    switch (node.kind) {
+      case "text":
+        return node.text;
+      case "break":
+        return "\n";
+      case "code":
+        return <Text key={k} style={{ fontFamily: look.mono, fontSize: 13, backgroundColor: look.codeBackground }}>{node.text}</Text>;
+      case "link": {
+        const url = linkTarget(node.url);
+        // A link we won't open (not a web address) reads as plain text.
+        if (!url) return <Text key={k}>{renderInline(node.children, look, k)}</Text>;
+        return (
+          <Text key={k} accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(url)} style={{ color: look.link, textDecorationLine: "underline" }}>
+            {renderInline(node.children, look, k)}
+          </Text>
+        );
+      }
+      default:
+        return (
+          <Text key={k} style={[node.strong ? { fontFamily: look.bold } : null, node.italic ? { fontStyle: "italic" } : null]}>
+            {renderInline(node.children, look, k)}
+          </Text>
+        );
     }
-    const style: StyleProp<TextStyle> = [node.strong ? { fontFamily: t.bold } : null, node.italic ? { fontStyle: "italic" } : null];
-    return <Text key={k} style={style}>{renderInline(node.children, t, k)}</Text>;
   });
 }
 
-export function Markdown({ text, collapsedBlocks = 3, style }: { text: string; collapsedBlocks?: number; style?: StyleProp<TextStyle> }) {
+function renderBlocks(blocks: Block[], look: Look, key: string, lines?: number): ReactNode[] {
+  return blocks.map((block, i) => {
+    const k = `${key}.${i}`;
+    switch (block.kind) {
+      case "heading":
+        return (
+          <Text key={k} variant={block.level <= 2 ? "h3" : "label"} style={block.level <= 2 ? { fontSize: 18, lineHeight: 23, marginTop: 4 } : { marginTop: 4 }}>
+            {renderInline(block.children, look, k)}
+          </Text>
+        );
+      case "rule":
+        return <View key={k} style={{ height: 1, backgroundColor: look.rule, marginVertical: 4 }} />;
+      case "code":
+        return <Text key={k} style={{ fontFamily: look.mono, fontSize: 13, lineHeight: 20, backgroundColor: look.codeBackground, padding: 10, borderRadius: 8 }}>{block.text}</Text>;
+      case "quote":
+        return (
+          <View key={k} style={{ borderLeftWidth: 3, borderLeftColor: look.quote, paddingLeft: 12, gap: 8 }}>
+            {renderBlocks(block.blocks, { ...look, body: [look.body, { fontStyle: "italic" }] }, k)}
+          </View>
+        );
+      case "list":
+        return (
+          <View key={k} style={{ gap: 6 }}>
+            {block.items.map((item, j) => (
+              <View key={j} style={{ flexDirection: "row", gap: 8 }}>
+                <Text style={[look.body, { minWidth: 14 }]} color="muted">{block.ordered ? `${block.start + j}.` : "•"}</Text>
+                <View style={{ flex: 1, gap: 6 }}>{renderBlocks(item, look, `${k}.${j}`)}</View>
+              </View>
+            ))}
+          </View>
+        );
+      default:
+        return <Text key={k} style={look.body} numberOfLines={lines}>{renderInline(block.children, look, k)}</Text>;
+    }
+  });
+}
+
+/** The blocks that fit before "Read more": at least one, and never ending on a heading or rule. */
+function opening(blocks: Block[]): Block[] {
+  const shown: Block[] = [];
+  let length = 0;
+  for (const block of blocks) {
+    length += blockLength(block);
+    if (shown.length && length > COLLAPSED_LENGTH) break;
+    shown.push(block);
+  }
+  while (shown.length > 1 && (shown[shown.length - 1]!.kind === "heading" || shown[shown.length - 1]!.kind === "rule")) shown.pop();
+  return shown;
+}
+
+export function Markdown({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
   const [expanded, setExpanded] = useState(false);
-  const inline: InlineStyle = { link: t.colors.text.link, bold: t.font("body", "semibold") };
-  const blocks = parseBlocks(text);
-  const shown = expanded ? blocks : blocks.slice(0, collapsedBlocks);
-  // Don't end the short version on a heading or rule with nothing under it.
-  while (!expanded && shown.length > 1 && (shown[shown.length - 1]!.kind === "heading" || shown[shown.length - 1]!.kind === "rule")) shown.pop();
-  const body: StyleProp<TextStyle> = [{ fontSize: 15, lineHeight: 23 }, style];
-  const words = (s: string, key: string) => renderInline(parseInline(s), inline, key);
+  const blocks = useMemo(() => parseMarkdown(text), [text]);
+  const short = useMemo(() => opening(blocks), [blocks]);
+  // One long paragraph, as most descriptions are, has no later block to hide: clip its lines.
+  const clipped = short.length === 1 && short[0]!.kind === "paragraph" && blockLength(short[0]!) > COLLAPSED_LENGTH;
+  const collapsible = short.length < blocks.length || clipped;
+  const look: Look = {
+    link: t.colors.text.link,
+    bold: t.font("body", "semibold"),
+    mono: t.font("mono", "regular"),
+    codeBackground: t.colors.surface.sunken,
+    rule: t.colors.border.subtle,
+    quote: t.colors.border.default,
+    body: [{ fontSize: 15, lineHeight: 23 }, style],
+  };
 
   return (
     <View style={{ gap: 12 }}>
-      {shown.map((block, i) => {
-        const key = `b${i}`;
-        switch (block.kind) {
-          case "heading":
-            return (
-              <Text key={key} variant={block.level <= 2 ? "h3" : "label"} style={block.level <= 2 ? { fontSize: 18, lineHeight: 23, marginTop: 4 } : { marginTop: 4 }}>
-                {words(block.text, key)}
-              </Text>
-            );
-          case "rule":
-            return <View key={key} style={{ height: 1, backgroundColor: t.colors.border.subtle, marginVertical: 4 }} />;
-          case "list":
-            return (
-              <View key={key} style={{ gap: 6 }}>
-                {block.items.map((item, j) => (
-                  <View key={j} style={{ flexDirection: "row", gap: 8 }}>
-                    <Text style={[body, { minWidth: 14 }]} color="muted">{block.ordered ? `${j + 1}.` : "•"}</Text>
-                    <Text style={[body, { flex: 1 }]}>{words(item, `${key}.${j}`)}</Text>
-                  </View>
-                ))}
-              </View>
-            );
-          case "quote":
-            return (
-              <View key={key} style={{ borderLeftWidth: 3, borderLeftColor: t.colors.border.default, paddingLeft: 12 }}>
-                <Text style={[body, { fontStyle: "italic" }]} color="muted">{words(block.text, key)}</Text>
-              </View>
-            );
-          default:
-            return <Text key={key} style={body}>{words(block.text, key)}</Text>;
-        }
-      })}
-      {blocks.length > shown.length || (expanded && blocks.length > collapsedBlocks) ? (
+      {renderBlocks(expanded ? blocks : short, look, "b", !expanded && clipped ? COLLAPSED_LINES : undefined)}
+      {collapsible ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={{ alignSelf: "flex-start", minHeight: 28, justifyContent: "center" }}>
           <Text variant="label" color="link">{expanded ? "Show less" : "Read more"}</Text>
         </Pressable>
