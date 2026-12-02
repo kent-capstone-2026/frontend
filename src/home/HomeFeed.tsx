@@ -13,6 +13,7 @@ import { useCachedState } from "@/useCachedState";
 import { Badge, BookCover, Card, cardForeground, Spinner, Text, toneOf, useBreakpoint, useTheme, type CardVariant } from "@/ui";
 
 import { ChartBookDialog, releasedText, useOpenChartBook, type ChartBookOpener } from "./charts";
+import { Today } from "./Today";
 
 function SectionHeader({ eyebrow, title, onSeeAll }: { eyebrow: string; title: string; onSeeAll?: () => void }) {
   return (
@@ -206,6 +207,8 @@ export function HomeFeed() {
       ) : failed ? null : (
         <Spinner size="sm" style={{ alignSelf: "center", marginTop: 36 }} accessibilityLabel="Loading best sellers" />
       )}
+
+      <Today />
 
       {data ? (
         <>
