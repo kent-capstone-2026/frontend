@@ -1,17 +1,18 @@
 /**
  * One whole best seller chart (the top chart, or a genre's). Tapping a book opens its book page.
  */
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { getChartList, type ChartList } from "@/api";
+import { useGoBack } from "@/navigation/useGoBack";
 import { ChartBookDialog, releasedText, useChartBooks } from "@/home/charts";
 import { Badge, BookCover, Button, Card, Icon, IconButton, Screen, Spinner, Text, toneOf, useTheme } from "@/ui";
 
 export default function ChartListScreen() {
   const t = useTheme();
-  const router = useRouter();
+  const back = useGoBack();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [list, setList] = useState<ChartList | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export default function ChartListScreen() {
   return (
     <Screen>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 18 }}>
-        <IconButton icon="arrow-left" label="Back" size="sm" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+        <IconButton icon="arrow-left" label="Back" size="sm" onPress={back} />
         <View style={{ flex: 1 }}>
           <Text variant="eyebrow">Selling now</Text>
           <Text variant="h1" style={{ fontSize: 30, lineHeight: 34 }}>{list?.name ?? "Best sellers"}</Text>

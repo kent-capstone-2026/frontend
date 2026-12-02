@@ -24,6 +24,7 @@ import {
   type BuyLink,
 } from "@/api";
 import { Stars } from "@/library/Stars";
+import { useGoBack } from "@/navigation/useGoBack";
 import {
   progressFor,
   SHELF_LABEL,
@@ -117,8 +118,7 @@ export default function BookScreen() {
     }
   }
 
-  const back = () =>
-    router.canGoBack() ? router.back() : router.replace("/library");
+  const back = useGoBack();
 
   if (!book) {
     return (
