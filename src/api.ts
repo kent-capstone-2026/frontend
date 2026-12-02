@@ -676,3 +676,38 @@ export async function dismissPick(workId: string): Promise<void> {
 export async function resetPicks(): Promise<void> {
   await request("/recommendations/dismissed", { method: "DELETE" });
 }
+
+// --- Discover: book lists for the home screen -----------------------------------------------
+
+export type DiscoverBook = {
+  rank: number;
+  /** "/works/OL…W": opens its book page. */
+  open_library_key: string;
+  title: string;
+  authors: string[];
+  first_publish_year: number | null;
+  cover_url: string | null;
+};
+
+export type DiscoverList = { slug: string; name: string; books: DiscoverBook[]; attribution: string };
+
+export type Discover = { lists: { slug: string; name: string }[]; attribution: string };
+
+/** The path the home screen's list of lists is cached under. */
+export const DISCOVER_PATH = "/discover";
+// The server keeps each list for hours; an hour-old copy here is as good as a fresh one.
+const DISCOVER_MAX_AGE = 60 * 60 * 1000;
+/** How many books a list shows on the home screen; "See all" shows the rest. */
+export const HOME_LIST_SIZE = 10;
+
+export function discoverListPath(slug: string, limit?: number): string {
+  return `/discover/${encodeURIComponent(slug)}${limit ? `?limit=${limit}` : ""}`;
+}
+
+export async function listDiscover(): Promise<Discover> {
+  return read(DISCOVER_PATH, DISCOVER_MAX_AGE);
+}
+
+export async function getDiscoverList(slug: string, limit?: number): Promise<DiscoverList> {
+  return read(discoverListPath(slug, limit), DISCOVER_MAX_AGE);
+}
