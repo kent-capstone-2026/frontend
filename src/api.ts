@@ -676,3 +676,50 @@ export async function dismissPick(workId: string): Promise<void> {
 export async function resetPicks(): Promise<void> {
   await request("/recommendations/dismissed", { method: "DELETE" });
 }
+
+// --- New York Times best sellers ----------------------------------------------------------
+
+export type Bestseller = {
+  rank: number;
+  /** The rank a week ago; null for a new entry. */
+  rank_last_week: number | null;
+  weeks_on_list: number;
+  title: string;
+  author: string;
+  description: string | null;
+  cover_url: string | null;
+  isbn13: string | null;
+  publisher: string | null;
+};
+
+export type BestsellerList = { slug: string; name: string; books: Bestseller[] };
+
+export type Bestsellers = {
+  published_date: string | null;
+  lists: BestsellerList[];
+  /** The credit The New York Times asks for wherever its data is shown. */
+  attribution: string;
+};
+
+/** The path the home screen's best sellers are cached under. */
+export const BESTSELLERS_PATH = "/bestsellers";
+// The lists change once a week, so an hour-old copy is as good as a fresh one.
+const BESTSELLERS_MAX_AGE = 60 * 60 * 1000;
+
+export async function listBestsellers(): Promise<Bestsellers> {
+  return read(BESTSELLERS_PATH, BESTSELLERS_MAX_AGE);
+}
+
+export async function getBestsellerList(slug: string): Promise<BestsellerList> {
+  return read(`/bestsellers/${encodeURIComponent(slug)}`, BESTSELLERS_MAX_AGE);
+}
+
+/** Find a best seller on Open Library (importing it) so it can open on its book page. */
+export async function openBestseller(book: Bestseller): Promise<{ open_library_key: string }> {
+  const response = await request("/bestsellers/open", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ isbn13: book.isbn13, title: book.title, author: book.author }),
+  });
+  return response.json();
+}
