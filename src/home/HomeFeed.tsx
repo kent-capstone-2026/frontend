@@ -10,9 +10,9 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { DISCOVER_PATH, getDiscover, type ChartBook, type ChartShelf, type Discover } from "@/api";
 import { useCachedState } from "@/useCachedState";
-import { Badge, BookCover, Card, cardForeground, Spinner, Text, toneOf, useBreakpoint, useTheme, type CardVariant } from "@/ui";
+import { Badge, BookCover, Button, Card, cardForeground, Spinner, Text, toneOf, useBreakpoint, useTheme, type CardVariant } from "@/ui";
 
-import { ChartBookDialog, releasedText, useOpenChartBook, type ChartBookOpener } from "./charts";
+import { ChartBookDialog, releasedText, SaveButton, useChartBooks, type ChartBooks } from "./charts";
 import { Today } from "./Today";
 
 function SectionHeader({ eyebrow, title, onSeeAll }: { eyebrow: string; title: string; onSeeAll?: () => void }) {
@@ -32,8 +32,8 @@ function SectionHeader({ eyebrow, title, onSeeAll }: { eyebrow: string; title: s
 }
 
 /** A cover that opens its chart book, dimmed with a spinner while the book is being found. */
-function ChartCover({ book, width, opener, children }: { book: ChartBook; width: number; opener: ChartBookOpener; children?: ReactNode }) {
-  const busy = opener.opening === book.id;
+function ChartCover({ book, width, charts, children }: { book: ChartBook; width: number; charts: ChartBooks; children?: ReactNode }) {
+  const busy = charts.opening === book.id;
   return (
     <View>
       <View style={{ opacity: busy ? 0.45 : 1 }}>
@@ -49,7 +49,7 @@ function ChartCover({ book, width, opener, children }: { book: ChartBook; width:
 
 const FEATURE_VARIANTS: CardVariant[] = ["ochre", "default", "clay"];
 
-function NewReleases({ books, opener }: { books: ChartBook[]; opener: ChartBookOpener }) {
+function NewReleases({ books, charts }: { books: ChartBook[]; charts: ChartBooks }) {
   const t = useTheme();
   const { width, gutter, isPhone } = useBreakpoint();
   const cardWidth = isPhone ? Math.min(width - gutter * 2 - 28, 340) : 340;
@@ -63,19 +63,26 @@ function NewReleases({ books, opener }: { books: ChartBook[]; opener: ChartBookO
           const ink = cardForeground(variant, t);
           const soft = variant === "clay" ? t.palette.clay[100] : t.colors.text.muted;
           return (
-            <Card key={book.id} variant={variant} padding={16} onPress={() => opener.open(book)} accessibilityLabel={`${book.title} by ${book.author}`} style={{ width: cardWidth }}>
-              <View style={{ flexDirection: "row", gap: 14 }}>
-                <ChartCover book={book} width={84} opener={opener} />
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                  <Badge tone={variant === "clay" ? "ochre" : "clay"} variant="solid" icon="sparkles" style={{ alignSelf: "flex-start" }}>{releasedText(book)}</Badge>
-                  <Text variant="h3" color={ink} numberOfLines={3} style={{ fontSize: 19, lineHeight: 23, marginTop: 4 }}>{book.title}</Text>
-                  <Text variant="bodySm" color={soft} numberOfLines={1}>{book.author}</Text>
+            <Card key={book.id} variant={variant} padding={16} style={{ width: cardWidth }}>
+              {/* The card's top opens the book; the buttons below are its own. */}
+              <Pressable accessibilityRole="link" accessibilityLabel={`Open ${book.title} by ${book.author}`} disabled={charts.opening !== null} onPress={() => charts.open(book)} style={{ flex: 1 }}>
+                <View style={{ flexDirection: "row", gap: 14 }}>
+                  <ChartCover book={book} width={84} charts={charts} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <Badge tone={variant === "clay" ? "ochre" : "clay"} variant="solid" icon="sparkles" style={{ alignSelf: "flex-start" }}>{releasedText(book)}</Badge>
+                    <Text variant="h3" color={ink} numberOfLines={3} style={{ fontSize: 19, lineHeight: 23, marginTop: 4 }}>{book.title}</Text>
+                    <Text variant="bodySm" color={soft} numberOfLines={1}>{book.author}</Text>
+                  </View>
                 </View>
+                <Text variant="bodySm" color={ink} numberOfLines={4} style={{ lineHeight: 20, marginTop: 12 }}>{book.summary}</Text>
+                <Text variant="numeral" color={soft} numberOfLines={1} style={{ fontSize: 12, marginTop: 10 }}>
+                  {`#${book.rank} best seller${book.genre ? ` · ${book.genre}` : ""}`}
+                </Text>
+              </Pressable>
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
+                <Button size="sm" variant={variant === "clay" ? "highlight" : "primary"} iconRight="arrow-right" loading={charts.opening === book.id} onPress={() => charts.open(book)} accessibilityLabel={`See ${book.title}`} style={{ flex: 1, paddingHorizontal: 8 }}>See the book</Button>
+                <SaveButton book={book} charts={charts} style={{ flex: 1 }} />
               </View>
-              <Text variant="bodySm" color={ink} numberOfLines={4} style={{ lineHeight: 20, marginTop: 12 }}>{book.summary}</Text>
-              <Text variant="numeral" color={soft} numberOfLines={1} style={{ fontSize: 12, marginTop: 10 }}>
-                {`#${book.rank} best seller${book.genre ? ` · ${book.genre}` : ""}`}
-              </Text>
             </Card>
           );
         })}
@@ -86,7 +93,7 @@ function NewReleases({ books, opener }: { books: ChartBook[]; opener: ChartBookO
 
 // --- The top ten: covers behind big numerals --------------------------------------------------
 
-function TopTen({ books, opener, onSeeAll }: { books: ChartBook[]; opener: ChartBookOpener; onSeeAll: () => void }) {
+function TopTen({ books, charts, onSeeAll }: { books: ChartBook[]; charts: ChartBooks; onSeeAll: () => void }) {
   const t = useTheme();
   const cover = 100;
   return (
@@ -97,18 +104,22 @@ function TopTen({ books, opener, onSeeAll }: { books: ChartBook[]; opener: Chart
           // Room for the numeral to the left of the cover; "10" needs more of it.
           const numeral = book.rank >= 10 ? 74 : 44;
           return (
-            <Pressable key={book.id} accessibilityRole="link" accessibilityLabel={`Number ${book.rank}, ${book.title} by ${book.author}`} disabled={opener.opening !== null} onPress={() => opener.open(book)} style={{ width: numeral + cover }}>
+            <View key={book.id} style={{ width: numeral + cover }}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`Number ${book.rank}, ${book.title} by ${book.author}`} disabled={charts.opening !== null} onPress={() => charts.open(book)}>
               <View style={{ height: cover * 1.5, justifyContent: "flex-end" }}>
                 <Text style={{ fontFamily: t.font("display"), fontSize: 92, lineHeight: 92, letterSpacing: -4, color: t.palette.moss[300], marginBottom: -10 }}>{book.rank}</Text>
                 <View style={{ position: "absolute", right: 0, top: 0 }}>
-                  <ChartCover book={book} width={cover} opener={opener} />
+                  <ChartCover book={book} width={cover} charts={charts} />
                 </View>
               </View>
               <View style={{ marginLeft: numeral, marginTop: 8, gap: 2 }}>
-                <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 17 }}>{book.title}</Text>
+                {/* Two lines whatever the title, so the buttons below line up across the row. */}
+                <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, minHeight: 34 }}>{book.title}</Text>
                 <Text variant="bodySm" color="muted" numberOfLines={1} style={{ fontSize: 12 }}>{book.author}</Text>
               </View>
             </Pressable>
+            <SaveButton book={book} charts={charts} label="Save" style={{ marginLeft: numeral, marginTop: 8 }} />
+          </View>
           );
         })}
       </ScrollView>
@@ -118,15 +129,15 @@ function TopTen({ books, opener, onSeeAll }: { books: ChartBook[]; opener: Chart
 
 // --- Today's shelf: one genre, a different one each day ---------------------------------------
 
-function Shelf({ shelf, opener, onSeeAll }: { shelf: ChartShelf; opener: ChartBookOpener; onSeeAll: () => void }) {
+function Shelf({ shelf, charts, onSeeAll }: { shelf: ChartShelf; charts: ChartBooks; onSeeAll: () => void }) {
   const cover = 104;
   return (
     <View style={{ marginTop: 36 }}>
       <SectionHeader eyebrow="Today's shelf" title={shelf.name} onSeeAll={onSeeAll} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingBottom: 8 }}>
         {shelf.books.map((book) => (
-          <Pressable key={book.id} accessibilityRole="link" accessibilityLabel={`${book.title} by ${book.author}`} disabled={opener.opening !== null} onPress={() => opener.open(book)} style={{ width: cover, gap: 6 }}>
-            <ChartCover book={book} width={cover} opener={opener}>
+          <Pressable key={book.id} accessibilityRole="link" accessibilityLabel={`${book.title} by ${book.author}`} disabled={charts.opening !== null} onPress={() => charts.open(book)} style={{ width: cover, gap: 6 }}>
+            <ChartCover book={book} width={cover} charts={charts}>
               {book.new ? <Badge tone="clay" variant="solid" style={{ position: "absolute", top: 6, left: 6 }}>New</Badge> : null}
             </ChartCover>
             <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 17 }}>{book.title}</Text>
@@ -188,7 +199,7 @@ export function HomeFeed() {
   const router = useRouter();
   const [data] = useCachedState<Discover | null>(DISCOVER_PATH, null);
   const [failed, setFailed] = useState(false);
-  const opener = useOpenChartBook();
+  const charts = useChartBooks();
 
   useEffect(() => {
     getDiscover().catch(() => setFailed(true));
@@ -201,8 +212,8 @@ export function HomeFeed() {
     <View>
       {data ? (
         <>
-          {data.new_releases.length ? <NewReleases books={data.new_releases} opener={opener} /> : null}
-          {data.top.length ? <TopTen books={data.top} opener={opener} onSeeAll={() => openList("top")} /> : null}
+          {data.new_releases.length ? <NewReleases books={data.new_releases} charts={charts} /> : null}
+          {data.top.length ? <TopTen books={data.top} charts={charts} onSeeAll={() => openList("top")} /> : null}
         </>
       ) : failed ? null : (
         <Spinner size="sm" style={{ alignSelf: "center", marginTop: 36 }} accessibilityLabel="Loading best sellers" />
@@ -212,13 +223,13 @@ export function HomeFeed() {
 
       {data ? (
         <>
-          {todays ? <Shelf shelf={todays} opener={opener} onSeeAll={() => openList(todays.slug)} /> : null}
+          {todays ? <Shelf shelf={todays} charts={charts} onSeeAll={() => openList(todays.slug)} /> : null}
           {data.genres.length > 1 ? <GenreTiles shelves={data.genres.filter((shelf) => shelf !== todays)} onOpen={openList} /> : null}
           <Text variant="bodySm" color="subtle" style={{ fontSize: 11, marginTop: 18 }}>{data.attribution}</Text>
         </>
       ) : null}
 
-      <ChartBookDialog opener={opener} />
+      <ChartBookDialog charts={charts} />
     </View>
   );
 }

@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { getChartList, type ChartList } from "@/api";
-import { ChartBookDialog, releasedText, useOpenChartBook } from "@/home/charts";
-import { Badge, BookCover, Button, Card, IconButton, Screen, Spinner, Text, toneOf, useTheme } from "@/ui";
+import { ChartBookDialog, releasedText, useChartBooks } from "@/home/charts";
+import { Badge, BookCover, Button, Card, Icon, IconButton, Screen, Spinner, Text, toneOf, useTheme } from "@/ui";
 
 export default function ChartListScreen() {
   const t = useTheme();
@@ -15,7 +15,7 @@ export default function ChartListScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const [list, setList] = useState<ChartList | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const opener = useOpenChartBook();
+  const charts = useChartBooks();
 
   const load = useCallback(async () => {
     setError(null);
@@ -50,7 +50,7 @@ export default function ChartListScreen() {
       ) : (
         <View style={{ gap: 10 }}>
           {list.books.map((book) => (
-            <Card key={book.id} padding={12} onPress={() => opener.open(book)} accessibilityLabel={`Number ${book.rank}, ${book.title} by ${book.author}`} style={{ opacity: opener.opening && opener.opening !== book.id ? 0.6 : 1 }}>
+            <Card key={book.id} padding={12} onPress={() => charts.open(book)} accessibilityLabel={`Number ${book.rank}, ${book.title} by ${book.author}`} style={{ opacity: charts.opening && charts.opening !== book.id ? 0.6 : 1 }}>
               <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
                 <Text variant="numeral" color="muted" style={{ width: 26, fontSize: 15 }}>{book.rank}</Text>
                 <BookCover title={book.title} author={book.author} src={book.cover_url ?? undefined} tone={toneOf(book.title)} width={60} />
@@ -60,14 +60,14 @@ export default function ChartListScreen() {
                   <Text variant="bodySm" color="muted" numberOfLines={1}>{book.author}</Text>
                   <Text variant="bodySm" color="subtle" numberOfLines={1} style={{ fontSize: 12 }}>{[releasedText(book), book.genre].filter(Boolean).join(" · ")}</Text>
                 </View>
-                {opener.opening === book.id ? <Spinner size="sm" accessibilityLabel="Opening" /> : null}
+                {charts.opening === book.id ? <Spinner size="sm" accessibilityLabel="Opening" /> : <Icon name="chevron-right" size={18} color={t.palette.bark[400]} />}
               </View>
             </Card>
           ))}
           <Text variant="bodySm" color="subtle" style={{ fontSize: 11, marginTop: 6 }}>{list.attribution}</Text>
         </View>
       )}
-      <ChartBookDialog opener={opener} />
+      <ChartBookDialog charts={charts} />
     </Screen>
   );
 }
