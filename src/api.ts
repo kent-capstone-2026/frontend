@@ -677,37 +677,53 @@ export async function resetPicks(): Promise<void> {
   await request("/recommendations/dismissed", { method: "DELETE" });
 }
 
-// --- Discover: book lists for the home screen -----------------------------------------------
+// --- Discover: best seller charts for the home screen ---------------------------------------
 
-export type DiscoverBook = {
+/** A book on one of Apple Books' charts. It has no Open Library key until it is opened. */
+export type ChartBook = {
+  /** Apple's id; `getChartBookWork` turns it into a book page. */
+  id: string;
+  /** Its place among the current books on its chart, 1 first. */
   rank: number;
-  /** "/works/OL…W": opens its book page. */
-  open_library_key: string;
   title: string;
-  authors: string[];
-  first_publish_year: number | null;
+  author: string;
   cover_url: string | null;
+  summary: string | null;
+  /** "2026-12-01" */
+  release_date: string | null;
+  /** Out within the last two weeks. */
+  new: boolean;
+  /** Apple's own, narrower genre: "Historical Mysteries". */
+  genre: string | null;
 };
 
-export type DiscoverList = { slug: string; name: string; books: DiscoverBook[]; attribution: string };
+export type ChartShelf = { slug: string; name: string; books: ChartBook[] };
 
-export type Discover = { lists: { slug: string; name: string }[]; attribution: string };
+export type Discover = {
+  /** This week's and last week's releases that are already selling. */
+  new_releases: ChartBook[];
+  top: ChartBook[];
+  genres: ChartShelf[];
+  attribution: string;
+};
 
-/** The path the home screen's list of lists is cached under. */
+export type ChartList = ChartShelf & { attribution: string };
+
+/** The path the home screen's discover feed is cached under. */
 export const DISCOVER_PATH = "/discover";
-// The server keeps each list for hours; an hour-old copy here is as good as a fresh one.
-const DISCOVER_MAX_AGE = 60 * 60 * 1000;
-/** How many books a list shows on the home screen; "See all" shows the rest. */
-export const HOME_LIST_SIZE = 10;
+// The server refetches the charts every few hours; a half-hour-old copy here is as good.
+const DISCOVER_MAX_AGE = 30 * 60 * 1000;
 
-export function discoverListPath(slug: string, limit?: number): string {
-  return `/discover/${encodeURIComponent(slug)}${limit ? `?limit=${limit}` : ""}`;
-}
-
-export async function listDiscover(): Promise<Discover> {
+export async function getDiscover(): Promise<Discover> {
   return read(DISCOVER_PATH, DISCOVER_MAX_AGE);
 }
 
-export async function getDiscoverList(slug: string, limit?: number): Promise<DiscoverList> {
-  return read(discoverListPath(slug, limit), DISCOVER_MAX_AGE);
+export async function getChartList(slug: string): Promise<ChartList> {
+  return read(`/discover/${encodeURIComponent(slug)}`, DISCOVER_MAX_AGE);
+}
+
+/** The Open Library work for a chart book (imported on the way), so its book page can open.
+ *  Fails for a book Open Library doesn't list yet, which is common in its release week. */
+export async function getChartBookWork(id: string): Promise<{ open_library_key: string }> {
+  return (await request(`/discover/books/${encodeURIComponent(id)}/work`)).json();
 }
