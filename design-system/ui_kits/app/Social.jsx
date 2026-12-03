@@ -1,5 +1,5 @@
 function Verified({ size = 15, tone }) {
-  const V = window.BettereadsDesignSystem_bb270b.VerifiedMark;
+  const V = window.BookbindingDesignSystem_bb270b.VerifiedMark;
   if (V) return <V size={size} tone={tone} />;
   return <span title="Verified" style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, borderRadius: '6px 2px 6px 2px', background: tone === 'ochre' ? 'var(--ochre-400)' : 'var(--moss-600)', color: 'var(--paper-50)', flex: 'none' }}><BrIcon name="check" size={size * .68} /></span>;
 }
@@ -10,26 +10,26 @@ function PageName({ page, size = 15, onClick }) {
   </span>;
 }
 function PageAvatar({ page, size = 44 }) {
-  const { Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar } = window.BookbindingDesignSystem_bb270b;
   return <Avatar name={page.name} tone={page.tone} size={size} shape={page.kind === 'store' ? 'leaf' : 'circle'} />;
 }
 function PrivacyBadge({ privacy }) {
-  const { Badge } = window.BettereadsDesignSystem_bb270b;
+  const { Badge } = window.BookbindingDesignSystem_bb270b;
   return privacy === 'private' ? <Badge tone="neutral" icon="lock">Private</Badge> : <Badge tone="moss" icon="globe">Public</Badge>;
 }
 function JoinButton({ group, status, onJoin, size = 'sm' }) {
-  const { Button } = window.BettereadsDesignSystem_bb270b;
+  const { Button } = window.BookbindingDesignSystem_bb270b;
   if (status === 'joined') return <Button size={size} variant="ghost" icon="check">Joined</Button>;
   if (status === 'requested') return <Button size={size} variant="ghost" icon="clock">Requested</Button>;
   return <Button size={size} variant={group.privacy === 'private' ? 'outline' : 'primary'} icon={group.privacy === 'private' ? 'lock' : undefined} onClick={(e) => { e.stopPropagation(); onJoin(group); }}>{group.privacy === 'private' ? 'Request' : 'Join'}</Button>;
 }
 function GroupThumb({ g, size = 44 }) {
-  const { BookCover } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover } = window.BookbindingDesignSystem_bb270b;
   if (g.isbn || (g.read && g.read.isbn)) return <BookCover isbn={g.isbn || g.read.isbn} title={g.title || (g.read && g.read.title)} tone={g.tone || (g.read && g.read.tone)} width={size} />;
   return <span style={{ width: size, aspectRatio: '2/3', flex: 'none', borderRadius: 'var(--radius-cover)', background: 'var(--texture-grain), var(--' + (g.tone || 'moss') + '-' + ((g.tone || 'moss') === 'ochre' ? '300' : '500') + ')', display: 'grid', placeItems: 'center', color: 'var(--paper-50)', boxShadow: 'var(--shadow-cover)' }}><BrIcon name={g.title === 'Trivia' ? 'brain' : 'users'} size={size * .4} /></span>;
 }
 function PageScreen({ page, onClose, following, onFollow, membership, onJoin }) {
-  const { Button, IconButton, Tabs, Badge, BookCover } = window.BettereadsDesignSystem_bb270b;
+  const { Button, IconButton, Tabs, Badge, BookCover } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [tab, setTab] = React.useState('posts');
   const [going, setGoing] = React.useState([]);
@@ -77,7 +77,7 @@ function PageScreen({ page, onClose, following, onFollow, membership, onJoin }) 
   </div>;
 }
 function EventCard({ e, on, onToggle, compact }) {
-  const { Button } = window.BettereadsDesignSystem_bb270b;
+  const { Button } = window.BookbindingDesignSystem_bb270b;
   const [mon, day] = e.when.includes('·') ? [e.when.split('·')[0].trim(), e.when.split('·')[1].trim()] : [e.when, ''];
   return <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: compact ? 12 : 14, borderRadius: 'var(--radius-lg)', background: compact ? 'var(--surface-sunken)' : 'var(--surface-card)', boxShadow: compact ? 'none' : 'var(--shadow-sm)' }}>
     <div style={{ width: 52, flex: 'none', borderRadius: 'var(--radius-leaf-sm)', overflow: 'hidden', textAlign: 'center', background: 'var(--surface-card)', boxShadow: 'inset 0 0 0 1.5px var(--border-default)' }}>

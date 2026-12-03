@@ -1,5 +1,5 @@
 function LfgScreen({ prefs, onSave, onClose }) {
-  const { Tag, Switch, Tabs, Button, Input } = window.BettereadsDesignSystem_bb270b;
+  const { Tag, Switch, Tabs, Button, Input } = window.BookbindingDesignSystem_bb270b;
   const O = window.BR_DATA.lfgOptions;
   const [p, setP] = React.useState(prefs || { genres: ['Nature', 'Literary'], pace: 'Steady', size: 'Small', vibe: ['Competitive trivia'], where: 'Online', city: 'Portland, OR', notify: true });
   const toggle = (k, v) => setP({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] });
@@ -28,7 +28,7 @@ function LfgScreen({ prefs, onSave, onClose }) {
   </ProfilePage>;
 }
 function GroupConfig({ group, onSave, onClose }) {
-  const { Input, Switch, Select, Button, Tag, Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { Input, Switch, Select, Button, Tag, Avatar } = window.BookbindingDesignSystem_bb270b;
   const isNew = !group;
   const [g, setG] = React.useState(group || { id: 'g' + Date.now(), name: '', blurb: '', privacy: 'public', allowRequests: true, topics: [], trivia: true, limit: '50', members: [window.BR_DATA.me.name], size: 1, streak: 0, rank: 1, unread: 0, read: null });
   const [reqs, setReqs] = React.useState(window.BR_DATA.requests.map((r) => ({ ...r, state: 'pending' })));

@@ -3,7 +3,7 @@ function FeedItem({ item, onWant, saved, detail }) {
   const cn = brCount(cm);
   const open = (focus) => !detail && window.BR_openPost && window.BR_openPost(item, focus);
   const top = !detail && cm.length ? [...cm].sort((a, b) => (b.likes || 0) - (a.likes || 0))[0] : null;
-  const { Avatar, BookCover, Badge, Button } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, BookCover, Badge, Button } = window.BookbindingDesignSystem_bb270b;
   const [liked, setLiked] = React.useState(false);
   const [going, setGoing] = React.useState(false);
   const page = item.page ? pageById(item.page) : null;
@@ -57,7 +57,7 @@ function FeedItem({ item, onWant, saved, detail }) {
   </div>;
 }
 function CommunityScreen({ myPosts, onPost: addPost, onOpenGroup, onWant, saved, section, setSection, groups, onNewGroup, lfg, onOpenLfg, onStopLfg, match, onDismissMatch, membership, onJoin, following, onFollow }) {
-  const { Tabs, Card, Button, Badge, BookCover, Avatar, IconButton, ProgressBar } = window.BettereadsDesignSystem_bb270b;
+  const { Tabs, Card, Button, Badge, BookCover, Avatar, IconButton, ProgressBar } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [copied, setCopied] = React.useState(false);
   const [composer, setComposer] = React.useState(null);

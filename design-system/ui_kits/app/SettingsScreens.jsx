@@ -18,7 +18,7 @@ function appearanceVars(a) {
   return v;
 }
 function AppearanceSettings({ appearance, setAppearance, onBack }) {
-  const { Switch, Tabs, Button, BookCover, ProgressBar, Badge } = window.BettereadsDesignSystem_bb270b;
+  const { Switch, Tabs, Button, BookCover, ProgressBar, Badge } = window.BookbindingDesignSystem_bb270b;
   const set = (k, val) => setAppearance({ ...appearance, [k]: val });
   return <ProfilePage title="App appearance" onBack={onBack}>
     <div style={{ padding: 16, borderRadius: 'var(--radius-leaf)', background: 'var(--texture-grain), var(--moss-600)', color: 'var(--text-on-brand)', display: 'flex', gap: 14, alignItems: 'center', boxShadow: 'var(--shadow-md)', transition: 'background var(--dur-base) var(--ease-out)' }}>
@@ -51,7 +51,7 @@ function AppearanceSettings({ appearance, setAppearance, onBack }) {
   </ProfilePage>;
 }
 function AccountSettings({ profile, onBack }) {
-  const { Input, Button } = window.BettereadsDesignSystem_bb270b;
+  const { Input, Button } = window.BookbindingDesignSystem_bb270b;
   return <ProfilePage title="Account" onBack={onBack}>
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 14 }}>
       <Input label="Email" icon="mail" defaultValue="sam.reyes@example.com" />
@@ -71,7 +71,7 @@ function AccountSettings({ profile, onBack }) {
   </ProfilePage>;
 }
 function NotificationSettings({ onBack }) {
-  const { Switch, Select } = window.BettereadsDesignSystem_bb270b;
+  const { Switch, Select } = window.BookbindingDesignSystem_bb270b;
   return <ProfilePage title="Notifications" onBack={onBack}>
     <SettingsGroup title="Games">
       <SettingsRow icon="brain" label="Daily trivia is live"><Switch defaultChecked /></SettingsRow>
@@ -87,7 +87,7 @@ function NotificationSettings({ onBack }) {
   </ProfilePage>;
 }
 function PrivacySettings({ onBack }) {
-  const { Radio, Switch } = window.BettereadsDesignSystem_bb270b;
+  const { Radio, Switch } = window.BookbindingDesignSystem_bb270b;
   return <ProfilePage title="Privacy" onBack={onBack}>
     <div style={{ font: 'var(--type-label)', color: 'var(--text-heading)', marginBottom: 12 }}>Who can see your profile</div>
     <Radio options={['Everyone', 'Friends', 'Only me']} defaultValue="Friends" />

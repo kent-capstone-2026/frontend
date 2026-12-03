@@ -1,5 +1,5 @@
 function ScanScreen({ onClose, onAdd, initialMode = 'book' }) {
-  const { IconButton, Button, Checkbox, BookCover, Badge, Tabs, Switch } = window.BettereadsDesignSystem_bb270b;
+  const { IconButton, Button, Checkbox, BookCover, Badge, Tabs, Switch } = window.BookbindingDesignSystem_bb270b;
   const [mode, setMode] = React.useState(initialMode);
   const [stage, setStage] = React.useState('camera');
   const found = window.BR_DATA.scanned;

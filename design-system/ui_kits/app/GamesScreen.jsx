@@ -1,5 +1,5 @@
 function GamesScreen({ played, score, onPlay }) {
-  const { Card, Button, Badge, Tabs } = window.BettereadsDesignSystem_bb270b;
+  const { Card, Button, Badge, Tabs } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   const done = [true, true, true, true, true, played, false];

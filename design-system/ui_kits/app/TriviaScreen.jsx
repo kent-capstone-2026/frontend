@@ -1,5 +1,5 @@
 function TriviaScreen({ onExit, onFinish }) {
-  const { AnswerOption, IconButton, Button, ProgressBar, Toast, Icon } = window.BettereadsDesignSystem_bb270b;
+  const { AnswerOption, IconButton, Button, ProgressBar, Toast, Icon } = window.BookbindingDesignSystem_bb270b;
   const qs = window.BR_DATA.questions;
   const [i, setI] = React.useState(0);
   const [pick, setPick] = React.useState(null);

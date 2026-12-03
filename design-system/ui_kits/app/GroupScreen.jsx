@@ -1,5 +1,5 @@
 function GroupScreen({ group, onBack, onPlay, played, score, onConfigure }) {
-  const { Card, Tabs, LeaderboardRow, Button, Badge, Avatar, IconButton, BookCover, ProgressBar } = window.BettereadsDesignSystem_bb270b;
+  const { Card, Tabs, LeaderboardRow, Button, Badge, Avatar, IconButton, BookCover, ProgressBar } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [view, setView] = React.useState('board');
   const [range, setRange] = React.useState('week');

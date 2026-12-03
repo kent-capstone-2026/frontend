@@ -12,7 +12,7 @@ const BR_RETAILERS = {
 };
 function brHash(s) { return [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); }
 function BookScreen({ book, onClose, onWant, saved, onBuy }) {
-  const { BookCover, Button, IconButton, Badge, Tabs, Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover, Button, IconButton, Badge, Tabs, Avatar } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [format, setFormat] = React.useState('paperback');
   const buyRef = React.useRef(null);

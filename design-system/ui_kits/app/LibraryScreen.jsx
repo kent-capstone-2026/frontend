@@ -1,5 +1,5 @@
 function LibraryScreen({ books, onOpenScan, cols = 3 }) {
-  const { BookCover, Card, ProgressBar, Tabs, IconButton, Button } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover, Card, ProgressBar, Tabs, IconButton, Button } = window.BookbindingDesignSystem_bb270b;
   const [shelf, setShelf] = React.useState('all');
   const r = window.BR_DATA.reading;
   const count = (s) => books.filter((b) => b.shelf === s).length;

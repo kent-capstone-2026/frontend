@@ -1,6 +1,6 @@
 function brCount(list) { return (list || []).reduce((a, c) => a + 1 + (c.replies ? c.replies.length : 0), 0); }
 function CommentRow({ c, onReply, depth = 0, postId, highlight }) {
-  const { Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar } = window.BookbindingDesignSystem_bb270b;
   const [liked, setLiked] = React.useState(false);
   const D = window.BR_DATA;
   const me = c.who === D.me.name;
@@ -23,7 +23,7 @@ function CommentRow({ c, onReply, depth = 0, postId, highlight }) {
   </div>;
 }
 function PostDetail({ item, comments, onComment, onClose, saved, onWant, focus, highlight }) {
-  const { Avatar, IconButton, Tabs } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, IconButton, Tabs } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [text, setText] = React.useState('');
   const [reply, setReply] = React.useState(null);
