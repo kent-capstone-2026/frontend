@@ -1,5 +1,11 @@
-dev:
-    bun i
+# Recipes are single commands that mean the same in sh and PowerShell (Windows).
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# Install the dependencies. `dev` does this too; `just bootstrap` in the workspace calls it.
+setup:
+    bun install
+
+dev: setup
     bun run start
 
 # Build the iOS app on Expo's servers and send it to TestFlight. Takes about 10 to 15 minutes;
