@@ -6,7 +6,7 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const KEY = "bettereads.refreshToken";
+const KEY = "bookbinding.refreshToken";
 
 export async function loadRefreshToken(): Promise<string | null> {
   try {

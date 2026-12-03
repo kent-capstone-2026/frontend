@@ -1,4 +1,4 @@
-function BrIcon(p) { const I = window.BettereadsDesignSystem_bb270b.Icon; return <I {...p} />; }
+function BrIcon(p) { const I = window.BookbindingDesignSystem_bb270b.Icon; return <I {...p} />; }
 function StatusBar({ dark }) {
   const c = dark ? 'var(--paper-50)' : 'var(--bark-900)';
   return <div style={{ height: 50, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 30px 0', color: c, font: 'var(--fw-semibold) 16px/1 var(--font-body)', position: 'relative', zIndex: 5 }}>
@@ -41,7 +41,7 @@ function SectionHead({ title, action, onAction, style }) {
 function Rail({ children }) { return <div style={{ display: 'flex', gap: 14, overflowX: 'auto', margin: '0 -20px', padding: '4px 20px 10px', scrollbarWidth: 'none' }}>{children}</div>; }
 function openBook(b) { window.BR_openBook && window.BR_openBook(b); }
 function BookTile({ book, width = 104, sub, children, onClick }) {
-  const { BookCover } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover } = window.BookbindingDesignSystem_bb270b;
   return <div onClick={onClick || (() => openBook(book))} style={{ width, flex: 'none', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8, alignContent: 'start', cursor: 'pointer' }}>
     <BookCover isbn={book.isbn} title={book.title} author={book.author} tone={book.tone} width={width} />
     <div>
@@ -52,7 +52,7 @@ function BookTile({ book, width = 104, sub, children, onClick }) {
   </div>;
 }
 function AvatarStack({ names, size = 24 }) {
-  const { Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar } = window.BookbindingDesignSystem_bb270b;
   return <span style={{ display: 'inline-flex' }}>{names.map((n, i) => <Avatar key={n} name={n} size={size} style={{ marginLeft: i ? -size * .3 : 0, boxShadow: '0 0 0 2px var(--surface-page)' }} />)}</span>;
 }
 Object.assign(window, { openBook, BrIcon, StatusBar, Phone, TabBar, Eyebrow, SectionHead, Rail, BookTile, AvatarStack });

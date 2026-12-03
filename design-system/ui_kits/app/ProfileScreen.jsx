@@ -1,7 +1,7 @@
 const BR_BANNERS = { moss: 'var(--moss-600)', clay: 'var(--clay-500)', ochre: 'var(--ochre-300)', slate: 'var(--slate-500)', berry: 'var(--berry-500)', bark: 'var(--bark-800)' };
 const BR_TITLES = ['Night owl', 'Classics devotee', 'Trivia champ', 'Shelf builder', 'Nature nerd'];
 function ProfilePage({ children, title, onBack, right }) {
-  const { IconButton } = window.BettereadsDesignSystem_bb270b;
+  const { IconButton } = window.BookbindingDesignSystem_bb270b;
   return <div style={{ position: 'absolute', inset: 0, background: 'var(--texture-grain), var(--surface-page)', display: 'flex', flexDirection: 'column', zIndex: 19, animation: 'brSlide var(--dur-base) var(--ease-out) both' }}>
     <StatusBar />
     <div style={{ padding: '6px 20px 0', display: 'flex', alignItems: 'center', gap: 12, minHeight: 42 }}>
@@ -28,7 +28,7 @@ function SettingsRow({ icon, label, value, onClick, danger, children, last }) {
   </div>;
 }
 function ProfileScreen({ profile, setProfile, appearance, setAppearance, books, played, onClose, myPosts = [], comments = {} }) {
-  const { Avatar, Badge, Button, BookCover, ProgressBar, Tag } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, Badge, Button, BookCover, ProgressBar, Tag } = window.BookbindingDesignSystem_bb270b;
   const [view, setView] = React.useState('main');
   const [ptab, setPtab] = React.useState('posts');
   const D0 = window.BR_DATA;
@@ -66,7 +66,7 @@ function ProfileScreen({ profile, setProfile, appearance, setAppearance, books, 
       <ProgressBar value={18} max={30} label="2026 reading goal · 18 of 30" showValue />
     </div>
     <div style={{ marginTop: 26 }}>
-      {(() => { const { Tabs } = window.BettereadsDesignSystem_bb270b; return <Tabs variant="underline" fullWidth value={ptab} onChange={setPtab} items={[{ value: 'posts', label: 'Your posts', count: myPosts.length }, { value: 'comments', label: 'Your comments', count: myComments.length }]} />; })()}
+      {(() => { const { Tabs } = window.BookbindingDesignSystem_bb270b; return <Tabs variant="underline" fullWidth value={ptab} onChange={setPtab} items={[{ value: 'posts', label: 'Your posts', count: myPosts.length }, { value: 'comments', label: 'Your comments', count: myComments.length }]} />; })()}
       <div style={{ paddingTop: 14 }}>
         {ptab === 'posts' && (myPosts.length ? <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12 }}>{myPosts.map((it) => <FeedItem key={it.id} item={it} onWant={() => {}} saved={[]} />)}</div>
           : <div style={{ textAlign: 'center', padding: 24, font: 'var(--type-body-sm)', color: 'var(--text-muted)' }}>You haven't posted yet.</div>)}
@@ -95,7 +95,7 @@ function ProfileScreen({ profile, setProfile, appearance, setAppearance, books, 
   </ProfilePage>;
 }
 function EditLook({ profile, setProfile, books, onBack }) {
-  const { Avatar, Input, Button, BookCover } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, Input, Button, BookCover } = window.BookbindingDesignSystem_bb270b;
   const [draft, setDraft] = React.useState(profile);
   const set = (k, v) => setDraft({ ...draft, [k]: v });
   const togglePin = (t) => set('pinned', draft.pinned.includes(t) ? draft.pinned.filter((x) => x !== t) : draft.pinned.length >= 3 ? [...draft.pinned.slice(1), t] : [...draft.pinned, t]);
@@ -121,7 +121,7 @@ function EditLook({ profile, setProfile, books, onBack }) {
       <Input label="Bio" value={draft.bio} onChange={(e) => set('bio', e.target.value.slice(0, 90))} hint={(90 - draft.bio.length) + ' characters left'} />
     </div>
     <div style={{ font: 'var(--type-label)', color: 'var(--text-heading)', margin: '22px 0 10px' }}>Title shown on your profile</div>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{BR_TITLES.map((t) => { const Tag = window.BettereadsDesignSystem_bb270b.Tag; return <Tag key={t} selected={draft.title === t} onClick={() => set('title', t)}>{t}</Tag>; })}</div>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{BR_TITLES.map((t) => { const Tag = window.BookbindingDesignSystem_bb270b.Tag; return <Tag key={t} selected={draft.title === t} onClick={() => set('title', t)}>{t}</Tag>; })}</div>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '22px 0 10px' }}><span style={{ font: 'var(--type-label)', color: 'var(--text-heading)' }}>Pinned favourites</span><span style={{ font: 'var(--fw-medium) 12px/1 var(--font-mono)', color: 'var(--text-muted)' }}>{draft.pinned.length}/3</span></div>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
       {books.slice(0, 8).map((b) => { const on = draft.pinned.includes(b.title); return <button key={b.title} onClick={() => togglePin(b.title)} aria-pressed={on} style={{ position: 'relative', padding: 0, border: 0, background: 'transparent', cursor: 'pointer', opacity: on ? 1 : .7, transition: 'opacity var(--dur-fast) var(--ease-out)' }}>

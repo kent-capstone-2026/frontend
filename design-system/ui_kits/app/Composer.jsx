@@ -15,7 +15,7 @@ function Stars({ value, onChange, size = 16 }) {
   return <div style={{ display: 'flex', gap: 2 }}>{[1, 2, 3, 4, 5].map((s) => <span key={s} onClick={onChange ? () => onChange(s) : undefined} style={{ cursor: onChange ? 'pointer' : 'default', display: 'inline-flex', padding: onChange ? 3 : 0 }}><BrIcon name="star" size={size} color={s <= value ? 'var(--ochre-400)' : 'var(--paper-300)'} /></span>)}</div>;
 }
 function BookChip({ book, rating, onRate, onRemove }) {
-  const { BookCover } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover } = window.BookbindingDesignSystem_bb270b;
   return <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 10, borderRadius: 'var(--radius-md)', background: 'var(--surface-sunken)' }}>
     <span onClick={() => !onRemove && openBook(book)} style={{ cursor: onRemove ? 'default' : 'pointer', display: 'inline-flex' }}><BookCover isbn={book.isbn} title={book.title} tone={book.tone} width={44} /></span>
     <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 3 }}>
@@ -60,7 +60,7 @@ function PostBody({ item }) {
   </div>;
 }
 function Composer({ preset, books, groups, onPost, onClose }) {
-  const { Avatar, Button, IconButton, Input, Switch } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, Button, IconButton, Input, Switch } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [text, setText] = React.useState('');
   const [photos, setPhotos] = React.useState([]);
@@ -163,7 +163,7 @@ function Composer({ preset, books, groups, onPost, onClose }) {
         <Input icon="search" placeholder="Search your library or any book" value={q} onChange={(e) => setQ(e.target.value)} />
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', marginTop: 12, display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 6, alignContent: 'start' }}>
           {pool.map((b, i) => <button key={b.title} onClick={() => { setBook(b); setPicker(false); }} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 8, borderRadius: 'var(--radius-md)', border: 0, background: 'transparent', cursor: 'pointer', textAlign: 'left' }}>
-            {(() => { const { BookCover } = window.BettereadsDesignSystem_bb270b; return <BookCover isbn={b.isbn} title={b.title} tone={b.tone} width={36} />; })()}
+            {(() => { const { BookCover } = window.BookbindingDesignSystem_bb270b; return <BookCover isbn={b.isbn} title={b.title} tone={b.tone} width={36} />; })()}
             <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', font: 'var(--type-label)', color: 'var(--text-heading)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.title}</span><span style={{ display: 'block', font: 'var(--type-body-sm)', fontSize: 12, color: 'var(--text-muted)' }}>{i === 0 && !q ? 'Currently reading' : b.author}</span></span>
           </button>)}
         </div>

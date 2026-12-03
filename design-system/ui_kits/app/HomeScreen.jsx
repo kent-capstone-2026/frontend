@@ -1,5 +1,5 @@
 function HomeScreen({ saved, onWant, onPlay, played, onOpenLibrary, profile, onOpenProfile }) {
-  const { BookCover, Card, Button, Badge, Tag, IconButton, ProgressBar, Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { BookCover, Card, Button, Badge, Tag, IconButton, ProgressBar, Avatar } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [taste, setTaste] = React.useState('For you');
   const [idx, setIdx] = React.useState(0);

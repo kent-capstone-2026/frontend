@@ -37,7 +37,7 @@ function ChannelRow({ icon, name, badge, sub, right, onClick, active }) {
 }
 function LiveDot() { return <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--clay-400)', boxShadow: '0 0 0 3px var(--clay-100)', flex: 'none' }} />; }
 function ChannelList({ ch, connected, onOpenText, onOpenRoom, onNewChannel, onSchedule, rsvps, onRsvp }) {
-  const { Button, Badge } = window.BettereadsDesignSystem_bb270b;
+  const { Button, Badge } = window.BookbindingDesignSystem_bb270b;
   const Head = ({ children, onAdd }) => <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '20px 4px 6px' }}><Eyebrow>{children}</Eyebrow>{onAdd && <button aria-label="Add" onClick={onAdd} style={{ border: 0, background: 'transparent', padding: 4, cursor: 'pointer', color: 'var(--bark-500)', display: 'flex' }}><BrIcon name="plus" size={16} /></button>}</div>;
   const roomRow = (r, kind) => { const inRoom = connected === r.id; const live = inRoom ? [...r.live, window.BR_DATA.me.name] : r.live; return <ChannelRow key={r.id} icon={kind === 'audio' ? 'audio-lines' : 'video'} name={r.name} active={inRoom} onClick={() => onOpenRoom(r, kind)}
     sub={live.length ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}><AvatarStack names={live} size={18} /><span style={{ font: 'var(--fw-medium) 11px/1 var(--font-mono)', color: 'var(--clay-500)' }}>{live.length} in now</span></div> : <div style={{ font: 'var(--type-body-sm)', fontSize: 12, color: 'var(--text-subtle)' }}>{r.desc}</div>}
@@ -63,7 +63,7 @@ function ChannelList({ ch, connected, onOpenText, onOpenRoom, onNewChannel, onSc
   </div>;
 }
 function ChannelChat({ channel, onBack, onSend, connectedBar, bookTitle }) {
-  const { Avatar, IconButton, Button } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, IconButton, Button } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [draft, setDraft] = React.useState('');
   const [revealed, setRevealed] = React.useState(!channel.spoiler);
@@ -110,7 +110,7 @@ function RoomControl({ icon, label, on, danger, onClick }) {
   </button>;
 }
 function AudioRoom({ room, group, muted, setMuted, onMinimize, onLeave }) {
-  const { Avatar, Badge } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar, Badge } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [hand, setHand] = React.useState(false);
   const speakers = [...room.live, D.me.name];
@@ -152,7 +152,7 @@ function AudioRoom({ room, group, muted, setMuted, onMinimize, onLeave }) {
   </div>;
 }
 function VideoRoom({ room, group, muted, setMuted, onMinimize, onLeave }) {
-  const { Avatar } = window.BettereadsDesignSystem_bb270b;
+  const { Avatar } = window.BookbindingDesignSystem_bb270b;
   const D = window.BR_DATA;
   const [cam, setCam] = React.useState(true);
   const [secs, setSecs] = React.useState(0);
@@ -196,7 +196,7 @@ function ConnectedBar({ room, kind, muted, setMuted, onOpen, onLeave }) {
   </div>;
 }
 function Sheet({ title, children, onClose }) {
-  const { IconButton } = window.BettereadsDesignSystem_bb270b;
+  const { IconButton } = window.BookbindingDesignSystem_bb270b;
   return <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 8, background: 'var(--surface-overlay)', display: 'flex', alignItems: 'flex-end', animation: 'brFade var(--dur-base) var(--ease-out) both' }}>
     <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '86%', overflowY: 'auto', background: 'var(--surface-page)', borderRadius: 'var(--radius-xl) var(--radius-xl) 0 0', padding: '10px 20px 36px', boxShadow: 'var(--shadow-lg)', animation: 'brUp var(--dur-slow) var(--ease-out) both' }}>
       <div style={{ width: 40, height: 5, borderRadius: 99, background: 'var(--paper-300)', margin: '0 auto 12px' }} />
@@ -215,7 +215,7 @@ function KindPicker({ value, onChange, kinds }) {
   </div>;
 }
 function NewChannelSheet({ kind: k0, onCreate, onClose }) {
-  const { Input, Switch, Button } = window.BettereadsDesignSystem_bb270b;
+  const { Input, Switch, Button } = window.BookbindingDesignSystem_bb270b;
   const [kind, setKind] = React.useState(k0 || 'text');
   const [name, setName] = React.useState('');
   const [spoiler, setSpoiler] = React.useState(false);
@@ -228,7 +228,7 @@ function NewChannelSheet({ kind: k0, onCreate, onClose }) {
   </Sheet>;
 }
 function ScheduleSheet({ group, onCreate, onClose }) {
-  const { Input, Switch, Button, Select } = window.BettereadsDesignSystem_bb270b;
+  const { Input, Switch, Button, Select } = window.BookbindingDesignSystem_bb270b;
   const [kind, setKind] = React.useState('video');
   const [title, setTitle] = React.useState(group.read ? group.read.title + ' discussion' : 'Book club meeting');
   const [day, setDay] = React.useState('Sun');
