@@ -34,6 +34,7 @@ import {
   type Reader,
 } from "@/api";
 import { Stars } from "@/library/Stars";
+import { ProfileLink, useOpenProfile } from "@/profile/ProfileLink";
 import { BookLink } from "@/library/BookLink";
 import { progressOf, progressText, workId } from "@/library/shelves";
 import { useProfile } from "@/profile/ProfileContext";
@@ -492,11 +493,13 @@ function ReaderRow({ reader, onToggle }: { reader: Reader; onToggle: () => void 
   return (
     <Card padding={14}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <ReaderAvatar reader={reader} size={46} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="label" numberOfLines={1}>{reader.name}</Text>
-          <Text variant="bodySm" color="muted" numberOfLines={1}>{detail}</Text>
-        </View>
+        <ProfileLink reader={reader} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <ReaderAvatar reader={reader} size={46} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="label" numberOfLines={1}>{reader.name}</Text>
+            <Text variant="bodySm" color="muted" numberOfLines={1}>{detail}</Text>
+          </View>
+        </ProfileLink>
         <Button size="sm" variant={reader.following ? "ghost" : "outline"} icon={reader.following ? "check" : "plus"} onPress={onToggle}>
           {reader.following ? "Following" : "Follow"}
         </Button>
@@ -512,6 +515,7 @@ function FriendRow({ friend }: { friend: Friend }) {
   return (
     <Card padding={14}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <ProfileLink reader={friend} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12 }}>
         <ReaderAvatar reader={friend} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="label" numberOfLines={1}>{friend.name}</Text>
@@ -528,6 +532,7 @@ function FriendRow({ friend }: { friend: Friend }) {
             <Text variant="bodySm" color="muted">{friend.reading_shared ? "Not reading anything right now" : "Friend"}</Text>
           )}
         </View>
+        </ProfileLink>
         {reading ? (
           <BookLink workId={id ?? undefined} title={reading.book_name}>
             <BookCover title={reading.book_name} author={reading.authors[0]} src={reading.cover_url ?? undefined} width={34} />
@@ -1076,6 +1081,7 @@ export function CommentsModal({
   onClose: () => void;
   onChanged: (count: number, latest: CommunityPost["latest_comment"]) => void;
 }) {
+  const openProfile = useOpenProfile();
   const t = useTheme();
   const [threads, setThreads] = useState<PostComment[] | null>(null);
   const [draft, setDraft] = useState("");
@@ -1134,10 +1140,21 @@ export function CommentsModal({
 
   const row = (comment: PostComment, reply: boolean) => (
     <View key={comment.id} style={{ flexDirection: "row", gap: 10, marginLeft: reply ? 40 : 0 }}>
-      <ReaderAvatar reader={comment.author} size={reply ? 28 : 34} />
+      <ProfileLink reader={comment.author} own={comment.own} onOpen={onClose}>
+        <ReaderAvatar reader={comment.author} size={reply ? 28 : 34} />
+      </ProfileLink>
       <View style={{ flex: 1, gap: 3 }}>
         <Text variant="bodySm">
-          <Text variant="label">{comment.own ? "You" : comment.author.name}</Text>
+          <Text
+            variant="label"
+            accessibilityRole="link"
+            onPress={() => {
+              onClose();
+              openProfile(comment.author, comment.own);
+            }}
+          >
+            {comment.own ? "You" : comment.author.name}
+          </Text>
           <Text variant="bodySm" color="subtle">  {timeAgo(comment.created_at)}</Text>
         </Text>
         <Text variant="bodySm">{comment.text}</Text>
