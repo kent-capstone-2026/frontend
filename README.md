@@ -21,7 +21,7 @@ The refresh token is kept in the device keychain (localStorage on web); the acce
 only in memory. `src/api.ts` attaches it to every request and refreshes on a 401.
 
 Routes under `src/app/(app)/` are protected by `Stack.Protected` in the root layout: signed-out
-users are sent to `/sign-in`, signed-in users land on `/ui-kit` (the book lookup form is at `/books`).
+users are sent to `/sign-in`, signed-in users land on the home screen (`/`).
 
 **Email + password** lives in `src/auth/EmailSignIn.tsx`: sign in or create an account, then type
 the six-digit code the API emails (it expires after five minutes). "Forgot password?" sends a reset code
