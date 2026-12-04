@@ -1,6 +1,6 @@
 /**
  * The user's shelf: the book they're reading, then every book on a shelf tab (reading, want to
- * read, finished, digital), newest first. Tapping a cover opens its shelf and favourite controls.
+ * read, finished, digital), newest first. Tapping a cover opens its shelf and favorite controls.
  *
  * Design: design-system/ui_kits/app/LibraryScreen.jsx
  */
@@ -14,7 +14,7 @@ import {
   listScans,
   removeFromLibrary,
   updateLibraryEntry,
-  setFavourite,
+  setFavorite,
   type LibraryItem,
   type ScanSummary,
 } from "@/api";
@@ -44,7 +44,7 @@ import {
   useTheme,
 } from "@/ui";
 
-type Tab = "all" | Shelf | "digital" | "favourites";
+type Tab = "all" | Shelf | "digital" | "favorites";
 
 const COLUMNS = 3;
 const GAP = 14;
@@ -139,7 +139,7 @@ export default function LibraryScreen() {
   const [openScans, setOpenScans] = useState<ScanSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const params = useLocalSearchParams<{ tab?: string }>();
-  const tab: Tab = ["all", "favourites", "reading", "want", "finished", "digital"].includes(params.tab ?? "") ? params.tab as Tab : "all";
+  const tab: Tab = ["all", "favorites", "reading", "want", "finished", "digital"].includes(params.tab ?? "") ? params.tab as Tab : "all";
   const [gridWidth, setGridWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -206,16 +206,16 @@ export default function LibraryScreen() {
   const current = items?.find((b) => shelfOf(b.reading_progress) === "reading");
   const count = (s: Tab) =>
     (items ?? []).filter((b) =>
-      s === "favourites" ? b.favourite : s === "digital" ? b.digital : shelfOf(b.reading_progress) === s,
+      s === "favorites" ? b.favorite : s === "digital" ? b.digital : shelfOf(b.reading_progress) === s,
     ).length;
   const shown = (items ?? []).filter(
     (b) =>
       tab === "all" ||
-      (tab === "favourites" ? b.favourite : tab === "digital" ? b.digital : shelfOf(b.reading_progress) === tab),
+      (tab === "favorites" ? b.favorite : tab === "digital" ? b.digital : shelfOf(b.reading_progress) === tab),
   );
   const tabs = [
     { value: "all", label: "All" },
-    { value: "favourites", label: "Favourites", count: count("favourites") },
+    { value: "favorites", label: "Favorites", count: count("favorites") },
     { value: "reading", label: "Reading", count: count("reading") },
     { value: "want", label: "Want to read", count: count("want") },
     { value: "finished", label: "Finished", count: count("finished") },
@@ -435,11 +435,11 @@ export default function LibraryScreen() {
                             })}
                           />
                           <IconButton
-                            icon={book.favourite ? "pin-off" : "pin"}
-                            label={book.favourite ? `Unpin ${book.book_name}` : `Pin ${book.book_name}`}
+                            icon={book.favorite ? "pin-off" : "pin"}
+                            label={book.favorite ? `Unpin ${book.book_name}` : `Pin ${book.book_name}`}
                             size="sm"
                             disabled={busy}
-                            onPress={() => change(() => setFavourite(book.id, !book.favourite))}
+                            onPress={() => change(() => setFavorite(book.id, !book.favorite))}
                           />
                         </View>
                         <View style={{ alignItems: "center" }} pointerEvents="box-none">
@@ -472,7 +472,7 @@ export default function LibraryScreen() {
                           ))}
                         </View>
                       </View>
-                    ) : book.favourite ? <View pointerEvents="none" style={{ position: "absolute", top: 6, right: 6 }}><View style={{ backgroundColor: t.colors.surface.card, borderRadius: 12, padding: 6 }}><Icon name="pin" size={14} /></View></View> : null}
+                    ) : book.favorite ? <View pointerEvents="none" style={{ position: "absolute", top: 6, right: 6 }}><View style={{ backgroundColor: t.colors.surface.card, borderRadius: 12, padding: 6 }}><Icon name="pin" size={14} /></View></View> : null}
                   </View>
                   <Text variant="label" numberOfLines={2} style={{ fontSize: 13, lineHeight: 16 }}>{book.book_name}</Text>
 
@@ -481,7 +481,7 @@ export default function LibraryScreen() {
           </View>
           {shown.length === 0 ? (
             <Text color="muted" style={{ marginTop: 8 }}>
-              {tab === "favourites" ? "No favourites yet. Open All and tap a cover to pin a book." : "Nothing on this shelf yet."}
+              {tab === "favorites" ? "No favorites yet. Open All and tap a cover to pin a book." : "Nothing on this shelf yet."}
             </Text>
           ) : null}
         </>

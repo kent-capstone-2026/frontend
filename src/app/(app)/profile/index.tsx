@@ -6,7 +6,7 @@ import { getReaderProfile, listLibrary, type LibraryItem, type ReaderProfile } f
 import { useAuth } from "@/auth/AuthContext";
 import { useCachedState } from "@/useCachedState";
 import { workId } from "@/library/shelves";
-import { FavouritesCarousel } from "@/profile/FavouritesCarousel";
+import { FavoritesCarousel } from "@/profile/FavoritesCarousel";
 import { TutorialHint } from "@/tutorial/TutorialHint";
 import { useTutorialHint } from "@/tutorial/useTutorialHint";
 import { ProfileActivity } from "@/profile/ProfileActivity";
@@ -31,11 +31,11 @@ export default function ProfileScreen() {
     getReaderProfile("me").then(setActivity, (e: Error) => setError(e.message));
   }, []);
   useFocusEffect(loadActivity);
-  const pinned = (items ?? []).filter((book) => book.favourite);
+  const pinned = (items ?? []).filter((book) => book.favorite);
 
   const rowWidth = Math.max(columnWidth, Math.min(width - gutter * 2, 1120, pinned.length * (coverWidth + 12) + 12));
 
-  const swipeHint = useTutorialHint("pinned-favourites-swipe", columnWidth > 0 && pinned.length * (coverWidth + 12) - 12 > rowWidth - 24 + 1);
+  const swipeHint = useTutorialHint("pinned-favorites-swipe", columnWidth > 0 && pinned.length * (coverWidth + 12) - 12 > rowWidth - 24 + 1);
 
   if (loading) return <Screen>{profileError ? <><Text color="danger">{profileError}</Text><Button onPress={reload}>Try again</Button></> : <Spinner label="Loading your profile" />}</Screen>;
 
@@ -49,22 +49,22 @@ export default function ProfileScreen() {
       <ProfileCard profile={profile} books={items ?? undefined} />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginBottom: 12 }}>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, flexWrap: "wrap", flex: 1 }}>
-          <Text variant="h2">Pinned favourites</Text>
+          <Text variant="h2">Pinned favorites</Text>
           <Text variant="bodySm" color="muted">{pinned.length} {pinned.length === 1 ? "book" : "books"}</Text>
         </View>
-        <Button variant="ghost" size="sm" onPress={() => router.push("/library?tab=favourites")}>Change</Button>
+        <Button variant="ghost" size="sm" onPress={() => router.push("/library?tab=favorites")}>Change</Button>
       </View>
       <View onLayout={(event) => {
         setColumnWidth(event.nativeEvent.layout.width);
         setCoverWidth(Math.floor((event.nativeEvent.layout.width - 48) / 3));
       }}>
         <View style={{ width: rowWidth || "100%", alignSelf: "center", paddingHorizontal: 12 }}>
-        <FavouritesCarousel itemWidth={coverWidth} onScroll={swipeHint.visible ? swipeHint.complete : undefined}>
+        <FavoritesCarousel itemWidth={coverWidth} onScroll={swipeHint.visible ? swipeHint.complete : undefined}>
         {pinned.map((book) => (
           <View key={book.id} style={{ width: coverWidth, flexShrink: 0 }}>
             <Pressable accessibilityRole="link" accessibilityLabel={`Open ${book.book_name}`} onPress={() => {
               const id = workId(book);
-              router.push(id ? `/book/${id}` : "/library?tab=favourites");
+              router.push(id ? `/book/${id}` : "/library?tab=favorites");
             }}>
               <BookCover src={book.cover_url ?? undefined} title={book.book_name} author={book.authors.join(", ")} width={coverWidth} />
             </Pressable>
@@ -72,10 +72,10 @@ export default function ProfileScreen() {
             <Text variant="bodySm" color="muted" numberOfLines={1}>{book.authors.join(", ")}</Text>
           </View>
         ))}
-        </FavouritesCarousel>
+        </FavoritesCarousel>
         {swipeHint.visible ? <TutorialHint text="Swipe" /> : null}
         </View>
-        {pinned.length === 0 ? <Text color="muted">Choose your favourite books to pin them here.</Text> : null}
+        {pinned.length === 0 ? <Text color="muted">Choose your favorite books to pin them here.</Text> : null}
       </View>
       {activity ? <ProfileActivity profile={activity} onChange={loadActivity} /> : <Spinner label="Loading your posts" style={{ alignSelf: "center", marginTop: 24 }} />}
       {error ? <Text color="danger">{error}</Text> : null}

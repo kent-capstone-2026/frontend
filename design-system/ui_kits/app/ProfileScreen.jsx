@@ -59,7 +59,7 @@ function ProfileScreen({ profile, setProfile, appearance, setAppearance, books, 
       </div>
     </div>
     {pinned.length > 0 && <>
-      <SectionHead title="Pinned favourites" action="Change" onAction={() => setView('edit')} style={{ marginTop: 24 }} />
+      <SectionHead title="Pinned favorites" action="Change" onAction={() => setView('edit')} style={{ marginTop: 24 }} />
       <div style={{ display: 'flex', gap: 12 }}>{pinned.map((b) => <BookTile key={b.title} book={b} width={96} />)}</div>
     </>}
     <div style={{ marginTop: 22, padding: 16, borderRadius: 'var(--radius-lg)', background: 'var(--surface-card)', boxShadow: 'var(--shadow-sm)' }}>
@@ -122,7 +122,7 @@ function EditLook({ profile, setProfile, books, onBack }) {
     </div>
     <div style={{ font: 'var(--type-label)', color: 'var(--text-heading)', margin: '22px 0 10px' }}>Title shown on your profile</div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{BR_TITLES.map((t) => { const Tag = window.BookbindingDesignSystem_bb270b.Tag; return <Tag key={t} selected={draft.title === t} onClick={() => set('title', t)}>{t}</Tag>; })}</div>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '22px 0 10px' }}><span style={{ font: 'var(--type-label)', color: 'var(--text-heading)' }}>Pinned favourites</span><span style={{ font: 'var(--fw-medium) 12px/1 var(--font-mono)', color: 'var(--text-muted)' }}>{draft.pinned.length}/3</span></div>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '22px 0 10px' }}><span style={{ font: 'var(--type-label)', color: 'var(--text-heading)' }}>Pinned favorites</span><span style={{ font: 'var(--fw-medium) 12px/1 var(--font-mono)', color: 'var(--text-muted)' }}>{draft.pinned.length}/3</span></div>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10 }}>
       {books.slice(0, 8).map((b) => { const on = draft.pinned.includes(b.title); return <button key={b.title} onClick={() => togglePin(b.title)} aria-pressed={on} style={{ position: 'relative', padding: 0, border: 0, background: 'transparent', cursor: 'pointer', opacity: on ? 1 : .7, transition: 'opacity var(--dur-fast) var(--ease-out)' }}>
         <BookCover isbn={b.isbn} title={b.title} tone={b.tone} width={74} />

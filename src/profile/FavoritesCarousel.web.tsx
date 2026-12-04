@@ -1,14 +1,14 @@
 import { useRef, useState, type ReactNode } from "react";
 
-export function FavouritesCarousel({ children, onScroll }: { children: ReactNode; itemWidth: number; onScroll?: () => void }) {
+export function FavoritesCarousel({ children, onScroll }: { children: ReactNode; itemWidth: number; onScroll?: () => void }) {
   const start = useRef<{ x: number; scroll: number } | null>(null);
   const moved = useRef(false);
   const [dragging, setDragging] = useState(false);
   return (
     <div
-      className="favourites-carousel"
+      className="favorites-carousel"
       role="region"
-      aria-label="Pinned favourites"
+      aria-label="Pinned favorites"
       tabIndex={0}
       onScroll={(event) => { if (event.currentTarget.scrollLeft > 12) onScroll?.(); }}
       onDragStart={(event) => event.preventDefault()}
