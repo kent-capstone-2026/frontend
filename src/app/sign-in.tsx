@@ -1,6 +1,7 @@
 /**
- * Sign in with Google or Apple. The provider hands the app an ID token, the API
- * verifies it and answers with our own session tokens (see src/auth/session.ts).
+ * Sign in with Google, Apple, or email and password. Google and Apple hand the app an ID
+ * token, the API verifies it and answers with our own session tokens (see
+ * src/auth/session.ts). Email sign-in is src/auth/EmailSignIn.tsx.
  *
  * Google needs a client ID per platform (EXPO_PUBLIC_GOOGLE_*_CLIENT_ID); Apple works on
  * iOS only, through the native sheet. The development sign-in appears only when

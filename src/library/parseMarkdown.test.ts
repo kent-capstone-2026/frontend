@@ -1,6 +1,6 @@
 /**
- * Run with `bun test`. These are the cases the hand-written parser this replaced got wrong,
- * plus the shapes real Open Library descriptions take.
+ * Run with `bun test`. Cases a markdown parser easily gets wrong, plus the shapes real Open
+ * Library descriptions take.
  */
 import { expect, test } from "bun:test";
 
