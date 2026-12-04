@@ -19,7 +19,7 @@ Object.assign(window.BR_DATA, {
     { id: 'lamplight', kind: 'store', name: 'The Lamplight Bookshop', handle: 'lamplightbooks', place: 'Asheville, NC', tone: 'ochre', banner: 'ochre', followers: 9200,
       bio: 'Mysteries, cosy reads and strong coffee in the mountains.',
       shelf: [
-        { title: 'The Thursday Murder Club', author: 'Richard Osman', isbn: '9781984880963', tone: 'berry', note: 'Staff favourite' },
+        { title: 'The Thursday Murder Club', author: 'Richard Osman', isbn: '9781984880963', tone: 'berry', note: 'Staff favorite' },
         { title: 'Rebecca', author: 'Daphne du Maurier', isbn: '9780380730407', tone: 'berry', note: 'Classic of the month' },
       ],
       events: [{ id: 'e3', title: 'Whodunnit trivia night', when: 'Fri · 8:00 pm', where: 'In store', going: 44 }],

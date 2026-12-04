@@ -37,7 +37,7 @@ export function ProfileCard({ profile, children, onPhotoPress, books }: { profil
         {!children && books ? (
           <>
             <View style={{ flexDirection: "row", gap: 8, marginTop: 18 }}>
-              {[{ count: books.length, label: "books" }, { count: books.filter((book) => book.reading_progress === "done").length, label: "finished" }, { count: books.filter((book) => book.favourite).length, label: "favourites" }].map((stat) => (
+              {[{ count: books.length, label: "books" }, { count: books.filter((book) => book.reading_progress === "done").length, label: "finished" }, { count: books.filter((book) => book.favorite).length, label: "favorites" }].map((stat) => (
                 <View key={stat.label} style={{ flex: 1, backgroundColor: t.colors.surface.sunken, padding: 12, borderRadius: t.radius.md }}>
                   <Text variant="h2">{stat.count}</Text>
                   <Text variant="bodySm" color="muted">{stat.label}</Text>

@@ -45,7 +45,7 @@ function reasonText(pick: BookPick, picks: BookPicks) {
 function whyText(pick: BookPick, picks: BookPicks) {
   if (pick.match === null || !pick.reason) {
     const known = picks.own > picks.known ? ` So far we have reading data for ${picks.known} of your ${picks.own} books.` : "";
-    return `These are the books readers liked most. Once your library has ${picks.needed || "a few"} books we have reading data for, your picks are worked out from your own shelf, favourites and ratings.${known}`;
+    return `These are the books readers liked most. Once your library has ${picks.needed || "a few"} books we have reading data for, your picks are worked out from your own shelf, favorites and ratings.${known}`;
   }
   return `Readers whose shelves look like yours picked this one up, and we expect you to enjoy it about ${pick.match}%. Among your books it sits closest to ${pick.reason.book_name}.`;
 }

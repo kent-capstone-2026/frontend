@@ -158,7 +158,7 @@ export type LibraryItem = {
   custom: boolean;
   /** Imported from a digital library (Audible). */
   digital: boolean;
-  favourite: boolean;
+  favorite: boolean;
   reading_progress: ReadingProgress;
   /** How far through (0-100) when known, and from where: "manual" or e.g. "audible". */
   progress_percent: number | null;
@@ -415,8 +415,8 @@ export async function removeProfilePhoto(): Promise<void> {
   await request("/profile/photo", { method: "DELETE" });
 }
 
-export async function setFavourite(id: number, favourite: boolean): Promise<LibraryItem> {
-  return (await request(`/library/${id}`, { ...json({ favourite }), method: "PATCH" })).json();
+export async function setFavorite(id: number, favorite: boolean): Promise<LibraryItem> {
+  return (await request(`/library/${id}`, { ...json({ favorite }), method: "PATCH" })).json();
 }
 
 // --- Trivia ---------------------------------------------------------------------------------
